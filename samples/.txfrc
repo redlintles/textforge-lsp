@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "profile": "balanced",
+  "overrides": {
+    "spool_threshold": "512MiB",
+    "max_generated_bytes": "2GiB",
+    "max_iterations": 10000
+  }
+}

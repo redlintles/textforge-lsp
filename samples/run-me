@@ -1,0 +1,6 @@
+#!/usr/bin/env txf
+// No extension: editors recognize this file by its `txf` shebang.
+// TextForge skips the first line as a comment.
+tbs;
+tua;
+ate ' [[__LINES__]] line(s)';

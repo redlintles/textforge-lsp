@@ -1,0 +1,9 @@
+// A valid pipeline with the short `.tft` extension: no diagnostics expected.
+// `cargo run --example gen_samples` compiles it to clean.textforgebc and clean.tfb.
+
+var name = 'TextForge';
+tbs;
+raw "\s+" ' ';
+cfw;
+ate ' — processed by {{name}}';
+iter 2 times ate '!';

@@ -180,7 +180,8 @@ cargo run --example gen_docs      # regenerate data/instructions.json
 cargo build --release
 ```
 
-[`samples/demo.textforge`](samples/demo.textforge) exercises most features.
+[`samples/`](samples) has one file per TextForge file type (text, bytecode,
+shebang, `.txfrc`); `samples/demo.textforge` exercises most features.
 The code is split into `lexer.rs` (span-preserving line lexer),
 `catalog.rs` (instructions and their docs), `document.rs` (per-file
 analysis: slots, definitions, references), `features.rs` (all LSP features
