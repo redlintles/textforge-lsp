@@ -76,7 +76,10 @@ impl Instruction {
             .params
             .iter()
             .filter(|p| !matches!(p.kind, ParamKind::Keyword(_)))
-            .map(|p| format!("- `{}`: {}", p.name, kind_label(&p.kind)))
+            .map(|p| {
+                let (ty, meaning) = param_meaning(self, p);
+                format!("- `{}` — *{}*. {}", p.name, ty, meaning)
+            })
             .collect();
         if !params.is_empty() {
             md.push_str("\n\n**Parameters**\n\n");
@@ -91,13 +94,84 @@ impl Instruction {
     }
 }
 
-pub fn kind_label(kind: &ParamKind) -> &'static str {
-    match kind {
-        ParamKind::Text => "text (quote it if it has spaces; accepts `{{var}}` and `[[expr]]`)",
-        ParamKind::Number => "number, base 0 (accepts `{{var}}` and `[[expr]]`)",
-        ParamKind::Keyword(_) => "keyword",
-        ParamKind::Instruction => "an instruction (the rest of the line)",
-    }
+/// The type of a parameter and what it means, from its name in the syntax.
+pub fn param_meaning(instr: &Instruction, p: &Param) -> (&'static str, String) {
+    let m = instr.mnemonic.as_str();
+    let replaces = matches!(m, "raw" | "rfw" | "rlw" | "rnw" | "rcw" | "rmapd");
+    let (ty, meaning): (&str, &str) = match (p.kind.clone(), p.name.as_str()) {
+        (ParamKind::Instruction, _) => (
+            "instruction",
+            "Any instruction, written until the end of the line (without its own `;`).",
+        ),
+        (ParamKind::Number, "index") => (
+            "number (base 0)",
+            "Position of a character or word; the first is 0.",
+        ),
+        (ParamKind::Number, "line") => ("number (base 0)", "Line number; the first line is 0."),
+        (ParamKind::Number, "start") => (
+            "number (base 0)",
+            "First position of the range (inclusive).",
+        ),
+        (ParamKind::Number, "end") => (
+            "number (base 0)",
+            "Last position of the range (inclusive); past the end means the last one.",
+        ),
+        (ParamKind::Number, "times") => ("number", "How many times."),
+        (ParamKind::Number, "n") => ("number (base 0)", "Which match: 0 is the first."),
+        (ParamKind::Number, "count") => ("number", "How many matches, from left to right."),
+        (ParamKind::Number, "length") => ("number", "Target length, in characters."),
+        (ParamKind::Number, _) => ("number", "A non-negative integer."),
+        (_, "pattern") => (
+            "regular expression",
+            "A regular expression (Rust `regex` syntax). Quote it when it has spaces; inside double quotes `\\n` and `\\t` are control characters.",
+        ),
+        (_, "text") if replaces => (
+            "replacement template",
+            "Replacement text: `$1` and `${name}` insert capture groups, `$$` is a literal `$`.",
+        ),
+        (_, "text") => ("text", "Text; quote it when it has spaces."),
+        (_, "file") => ("file path", "Path of a file to read or write."),
+        (_, "pipeline") => (
+            "pipeline file path",
+            "A `.textforge`/`.tft` (or bytecode) file, resolved against the folder of this file and loaded with this pipeline.",
+        ),
+        (_, "name") if matches!(m, "blk" | "cblk") => (
+            "block name",
+            "Name of a block: `blk` adds instructions to it and `cblk` runs them.",
+        ),
+        (_, "name") => (
+            "variable name",
+            "Letters, digits and `_`, not starting with a digit. Read it later with `{{name}}` or by name inside `[[ ]]`.",
+        ),
+        (_, "map") => (
+            "replacement map name",
+            "Name of a map: `rmapd` adds rules to it and `rmape` applies them.",
+        ),
+        (_, "value") => (
+            "text",
+            "The value to store, as text; it may use `{{ }}` and `[[ ]]`.",
+        ),
+        (_, "expression") => (
+            "expression",
+            "Evaluated with TextForge's expression language: variables by name, numbers, `'text'`, operators and functions such as `len`.",
+        ),
+        (_, "mode") => (
+            "Unicode normalization form",
+            "One of `nfc`, `nfd`, `nfkc` or `nfkd`.",
+        ),
+        (_, "separator") => ("text", "Placed between the joined pieces."),
+        _ => ("text", "Text; quote it when it has spaces."),
+    };
+    let extra = if p.kind == ParamKind::Number {
+        " Also accepts `{{var}}` and `[[expression]]`."
+    } else if p.kind == ParamKind::Text
+        && !matches!(p.name.as_str(), "name" | "map" | "expression" | "mode")
+    {
+        " Accepts `{{var}}` and `[[expression]]`."
+    } else {
+        ""
+    };
+    (ty, format!("{meaning}{extra}"))
 }
 
 #[derive(Deserialize)]

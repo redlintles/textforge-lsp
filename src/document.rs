@@ -201,9 +201,13 @@ impl Document {
                 }
             }
             // `{{name}}` and names inside `[[ … ]]`, anywhere in the line's words.
-            for w in words {
+            let eval_expr = chain(words)
+                .into_iter()
+                .find(|(_, i)| i.is_some_and(|i| i.mnemonic == "eval"))
+                .map(|(wi, _)| wi + 1);
+            for (wi, w) in words.iter().enumerate() {
                 let raw = &line[w.start..w.end];
-                for (s, e, name) in template_names(raw) {
+                for (s, e, name) in template_names(raw, Some(wi) == eval_expr) {
                     self.references.push(Reference {
                         kind: DefKind::Variable { mutable: true },
                         name,
@@ -257,11 +261,35 @@ pub fn is_builtin(name: &str) -> bool {
     BUILTINS.iter().any(|(b, _)| *b == name)
 }
 
-/// Variable names read in a raw word: `{{name}}` (the inner range) and
-/// identifiers inside `[[ … ]]`. Returns `(start, end, name)` byte ranges.
-pub fn template_names(raw: &str) -> Vec<(usize, usize, String)> {
-    let mut out = Vec::new();
+/// A part of a raw word that is not plain text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PieceKind {
+    /// `{{name}}`: reads a variable or built-in. `name` is the trimmed name.
+    Template {
+        name: String,
+        name_start: usize,
+        name_end: usize,
+    },
+    /// `[[ … ]]`: an expression; `inner` is the byte range of its code.
+    Expression {
+        inner_start: usize,
+        inner_end: usize,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Piece {
+    pub kind: PieceKind,
+    /// Byte range in the raw word, markers included.
+    pub start: usize,
+    pub end: usize,
+}
+
+/// The `{{ }}` and `[[ ]]` pieces of a raw word. `\{{` is literal text, and
+/// so is `[[:class:]]` (POSIX classes in regular expressions).
+pub fn pieces(raw: &str) -> Vec<Piece> {
     let bytes = raw.as_bytes();
+    let mut out = Vec::new();
     let mut i = 0;
     while i + 1 < bytes.len() {
         if bytes[i..].starts_with(b"{{")
@@ -272,7 +300,15 @@ pub fn template_names(raw: &str) -> Vec<(usize, usize, String)> {
             let name = inner.trim();
             if is_identifier(name) {
                 let s = i + 2 + (inner.len() - inner.trim_start().len());
-                out.push((s, s + name.len(), name.to_string()));
+                out.push(Piece {
+                    kind: PieceKind::Template {
+                        name: name.to_string(),
+                        name_start: s,
+                        name_end: s + name.len(),
+                    },
+                    start: i,
+                    end: i + 4 + close,
+                });
             }
             i += 4 + close;
             continue;
@@ -280,41 +316,55 @@ pub fn template_names(raw: &str) -> Vec<(usize, usize, String)> {
         if bytes[i..].starts_with(b"[[")
             && let Some(close) = raw[i + 2..].find("]]")
         {
-            let inner_start = i + 2;
-            let inner = &raw[inner_start..inner_start + close];
-            let mut j = 0;
-            let ib = inner.as_bytes();
-            while j < ib.len() {
-                let c = ib[j];
-                if c == b'\'' || c == b'"' {
-                    // Skip string literals inside expressions.
-                    let q = c;
-                    j += 1;
-                    while j < ib.len() && ib[j] != q {
-                        j += 1;
-                    }
-                    j += 1;
-                    continue;
-                }
-                if c.is_ascii_alphabetic() || c == b'_' {
-                    let s = j;
-                    while j < ib.len() && (ib[j].is_ascii_alphanumeric() || ib[j] == b'_') {
-                        j += 1;
-                    }
-                    let ident = &inner[s..j];
-                    // Function calls such as `len(x)` are not variables.
-                    let is_call = inner[j..].trim_start().starts_with('(');
-                    if !is_call && !matches!(ident, "true" | "false" | "and" | "or" | "not") {
-                        out.push((inner_start + s, inner_start + j, ident.to_string()));
-                    }
-                    continue;
-                }
-                j += 1;
+            let inner = &raw[i + 2..i + 2 + close];
+            if !inner.trim().is_empty() && !inner.trim_start().starts_with(':') {
+                out.push(Piece {
+                    kind: PieceKind::Expression {
+                        inner_start: i + 2,
+                        inner_end: i + 2 + close,
+                    },
+                    start: i,
+                    end: i + 4 + close,
+                });
             }
-            i = inner_start + close + 2;
+            i += 4 + close;
             continue;
         }
         i += 1;
+    }
+    out
+}
+
+/// Variable names read in a raw word: `{{name}}` and the variables of
+/// `[[ … ]]` expressions. With `whole_expression`, the word itself is an
+/// expression (the first parameter of `eval`). Returns `(start, end, name)`.
+pub fn template_names(raw: &str, whole_expression: bool) -> Vec<(usize, usize, String)> {
+    let expr_vars = |out: &mut Vec<(usize, usize, String)>, code: &str, base: usize| {
+        for t in crate::expr::tokenize(code) {
+            if t.kind == crate::expr::ExprTokenKind::Variable {
+                out.push((base + t.start, base + t.end, t.text));
+            }
+        }
+    };
+    let mut out = Vec::new();
+    if whole_expression {
+        let code = raw.trim_matches(['\'', '"']);
+        let base = raw.find(code).unwrap_or(0);
+        expr_vars(&mut out, code, base);
+        return out;
+    }
+    for p in pieces(raw) {
+        match p.kind {
+            PieceKind::Template {
+                name,
+                name_start,
+                name_end,
+            } => out.push((name_start, name_end, name)),
+            PieceKind::Expression {
+                inner_start,
+                inner_end,
+            } => expr_vars(&mut out, &raw[inner_start..inner_end], inner_start),
+        }
     }
     out
 }
@@ -373,11 +423,18 @@ mod tests {
 
     #[test]
     fn template_names_skip_calls_and_strings() {
-        let names: Vec<_> = template_names("[[len('abc') + x * __COUNTER__]]")
-            .into_iter()
-            .map(|n| n.2)
-            .collect();
+        let names: Vec<_> =
+            template_names("[[len('abc') + x * __COUNTER__ + math::pow(2, 3)]]", false)
+                .into_iter()
+                .map(|n| n.2)
+                .collect();
         assert_eq!(names, ["x", "__COUNTER__"]);
-        assert!(template_names("\\{{literal}}").is_empty());
+        assert!(template_names("\\{{literal}}", false).is_empty());
+        assert!(template_names("[[:alpha:]]", false).is_empty());
+        let names: Vec<_> = template_names("'a + len(b)'", true)
+            .into_iter()
+            .map(|n| (n.0, n.2))
+            .collect();
+        assert_eq!(names, [(1, "a".to_string()), (9, "b".to_string())]);
     }
 }

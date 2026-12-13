@@ -12,7 +12,7 @@ use textforge::parser::{
 };
 
 use crate::{
-    catalog::{BUILTINS, CATALOG, Instruction, ParamKind, keyword_doc, kind_label},
+    catalog::{BUILTINS, CATALOG, Instruction, ParamKind, keyword_doc},
     document::{DefKind, Document, Slot, chain, is_builtin, same_kind, slot_at},
     lexer::{LexedLine, LineKind},
     position::Encoding,
@@ -405,52 +405,249 @@ pub fn hover(doc: &Document, pos: Position, enc: Encoding) -> Option<Hover> {
     let line_no = pos.line as usize;
     let line = doc.lines.get(line_no)?;
     let offset = enc.offset(line, pos.character);
-
-    if let Some((kind, name, s, e)) = doc.name_at(line_no, offset) {
-        return Some(Hover {
-            contents: HoverContents::Markup(markup(name_markdown(doc, kind, &name))),
+    let lexed = &doc.lexed[line_no];
+    if lexed.kind != LineKind::Instruction || lexed.comment.is_some_and(|c| offset >= c) {
+        return None;
+    }
+    let hover = |md: String, s: usize, e: usize| {
+        Some(Hover {
+            contents: HoverContents::Markup(markup(md)),
             range: Some(enc.range(line_no, line, s, e)),
-        });
+        })
+    };
+
+    // The `;` that ends the line.
+    if let Some(semi) = lexed.semicolon
+        && (offset == semi || (offset == semi + 1 && lexed.word_at(offset).is_none()))
+    {
+        let outer = lexed.words.first().and_then(|w| CATALOG.get(&w.value))?;
+        return hover(
+            format!("`;` ends the instruction.\n\n---\n\n{}", outer.markdown()),
+            semi,
+            semi + 1,
+        );
     }
 
-    let lexed = &doc.lexed[line_no];
     let index = lexed
         .words
         .iter()
         .position(|w| w.start <= offset && offset < w.end.max(w.start + 1))?;
     let word = &lexed.words[index];
-    let range = Some(enc.range(line_no, line, word.start, word.end));
-    let md = match slot_at(&lexed.words, index) {
-        Slot::Mnemonic { .. } => match CATALOG.get(&word.value) {
-            Some(i) => i.markdown(),
-            None => unknown_markdown(&word.value),
-        },
-        Slot::Param { instr, index } => {
-            let p = &instr.params[index];
-            match p.kind {
-                ParamKind::Keyword(k) => keyword_doc(k).unwrap_or("keyword").to_string(),
-                _ => format!(
-                    "```textforge\n{}\n```\nParameter **`{}`** of `{}` — {}\n\n{}",
-                    instr.syntax,
-                    p.name,
-                    instr.mnemonic,
-                    kind_label(&p.kind),
-                    instr.summary
-                ),
+    let raw = &line[word.start..word.end];
+    let rel = offset - word.start;
+
+    match slot_at(&lexed.words, index) {
+        Slot::Mnemonic { parent } => {
+            let Some(instr) = CATALOG.get(&word.value) else {
+                return hover(unknown_markdown(&word.value), word.start, word.end);
+            };
+            let mut md = String::new();
+            if let Some((p, i)) = parent {
+                md.push_str(&format!(
+                    "Nested instruction: the `{{{}}}` parameter of `{}`.\n\n```textforge\n{}\n```\n\n---\n\n",
+                    p.params[i].name, p.mnemonic, p.syntax
+                ));
             }
+            md.push_str(&instr.markdown());
+            hover(md, word.start, word.end)
         }
-        Slot::Extra { instr } => format!(
-            "Extra argument: `{}` takes {} parameter(s).\n\n```textforge\n{}\n```",
-            instr.mnemonic,
-            instr.params.len(),
-            instr.syntax
+        Slot::Param { instr, index: pi } => {
+            let p = &instr.params[pi];
+            if let ParamKind::Keyword(k) = p.kind {
+                let md = format!(
+                    "**`{k}`** — keyword of `{}`. {}\n\n---\n\n{}",
+                    instr.mnemonic,
+                    keyword_doc(k).unwrap_or(""),
+                    instr.markdown()
+                );
+                return hover(md, word.start, word.end);
+            }
+
+            // The most specific element under the cursor: a variable, a
+            // function or operator of an expression, then the parameter.
+            let whole_expression = instr.mnemonic == "eval" && pi == 0;
+            let (inner, (s, e)) = match element_at(doc, raw, rel, whole_expression) {
+                Some((md, s, e)) => (Some(md), (word.start + s, word.start + e)),
+                None => (None, (word.start, word.end)),
+            };
+            let mut md = String::new();
+            if let Some(inner) = inner {
+                md.push_str(&inner);
+                md.push_str("\n\n---\n\n");
+            }
+            md.push_str(&param_markdown(doc, line_no, instr, pi, word));
+            md.push_str("\n\n---\n\n");
+            md.push_str(&instr.markdown());
+            hover(md, s, e)
+        }
+        Slot::Extra { instr } => hover(
+            format!(
+                "⚠️ Extra argument: `{}` takes {} parameter(s), so TextForge rejects this line.\n\n---\n\n{}",
+                instr.mnemonic,
+                instr
+                    .params
+                    .iter()
+                    .filter(|p| !matches!(p.kind, ParamKind::Keyword(_)))
+                    .count(),
+                instr.markdown()
+            ),
+            word.start,
+            word.end,
         ),
-        Slot::Unknown => return None,
+        Slot::Unknown => None,
+    }
+}
+
+/// Explains the variable read, or the expression token, at byte `rel` of a
+/// raw word. Returns the Markdown and the element's range in the word.
+fn element_at(
+    doc: &Document,
+    raw: &str,
+    rel: usize,
+    whole_expression: bool,
+) -> Option<(String, usize, usize)> {
+    use crate::document::{PieceKind, pieces};
+    let expression = |code: &str, base: usize, framed: bool| -> Option<(String, usize, usize)> {
+        let tokens = crate::expr::tokenize(code);
+        let token = tokens
+            .iter()
+            .find(|t| base + t.start <= rel && rel < base + t.end.max(t.start + 1));
+        let about = if framed {
+            "Expression `[[ … ]]`: evaluated when the instruction runs; its result replaces it in the parameter."
+        } else {
+            "Expression evaluated when `eval` runs; the result is stored in the variable after `in`."
+        };
+        let Some(t) = token else {
+            return Some((
+                format!("{about}\n\n```\n{}\n```", code.trim()),
+                base,
+                base + code.len(),
+            ));
+        };
+        use crate::expr::ExprTokenKind as K;
+        let md = match t.kind {
+            K::Variable => name_markdown(doc, DefKind::Variable { mutable: true }, &t.text),
+            K::Function => match crate::expr::function_doc(&t.text) {
+                Some((sig, desc)) => {
+                    format!("```\n{sig}\n```\nFunction of the expression language. {desc}")
+                }
+                None => format!(
+                    "Unknown function `{}`: TextForge expressions use the `evalexpr` built-ins.",
+                    t.text
+                ),
+            },
+            K::Operator => format!("**`{}`** — {}", t.text, crate::expr::operator_doc(&t.text)),
+            K::Number => format!("Number `{}`.", t.text),
+            K::Text => format!("Text literal {}.", t.text),
+            K::Boolean => format!("Boolean `{}`.", t.text),
+            K::Paren => format!("{about}\n\n```\n{}\n```", code.trim()),
+        };
+        Some((
+            format!("{md}\n\n*In the expression* `{}`", code.trim()),
+            base + t.start,
+            base + t.end,
+        ))
     };
-    Some(Hover {
-        contents: HoverContents::Markup(markup(md)),
-        range,
-    })
+    if whole_expression {
+        let code = raw.trim_matches(['\'', '"']);
+        let base = raw.find(code).unwrap_or(0);
+        return expression(code, base, false);
+    }
+    let piece = pieces(raw)
+        .into_iter()
+        .find(|p| p.start <= rel && rel < p.end)?;
+    match piece.kind {
+        PieceKind::Template { name, .. } => Some((
+            format!(
+                "`{{{{{name}}}}}` is replaced by the value of `{name}` when the instruction runs.\n\n{}",
+                name_markdown(doc, DefKind::Variable { mutable: true }, &name)
+            ),
+            piece.start,
+            piece.end,
+        )),
+        PieceKind::Expression {
+            inner_start,
+            inner_end,
+        } => {
+            if rel < inner_start || rel >= inner_end {
+                let code = &raw[inner_start..inner_end];
+                return Some((
+                    format!(
+                        "Expression `[[ … ]]`: evaluated when the instruction runs; its result replaces it in the parameter.\n\n```\n{}\n```",
+                        code.trim()
+                    ),
+                    piece.start,
+                    piece.end,
+                ));
+            }
+            expression(&raw[inner_start..inner_end], inner_start, true)
+        }
+    }
+}
+
+/// What a parameter is: its type, what it means for this instruction, and
+/// the value written.
+fn param_markdown(
+    doc: &Document,
+    line_no: usize,
+    instr: &Instruction,
+    index: usize,
+    word: &crate::lexer::Word,
+) -> String {
+    let p = &instr.params[index];
+    let written: Vec<&crate::catalog::Param> = instr
+        .params
+        .iter()
+        .filter(|q| !matches!(q.kind, ParamKind::Keyword(_)))
+        .collect();
+    let position = written
+        .iter()
+        .position(|q| std::ptr::eq(*q, p))
+        .map(|i| i + 1)
+        .unwrap_or(1);
+    let (ty, meaning) = crate::catalog::param_meaning(instr, p);
+    let mut md = format!(
+        "**`{{{}}}`** — parameter {} of {} of `{}`\n\n**Type:** {}\n\n{}",
+        p.name,
+        position,
+        written.len(),
+        instr.mnemonic,
+        ty,
+        meaning
+    );
+    let line = &doc.lines[line_no];
+    let raw = &line[word.start..word.end];
+    let dynamic = raw.contains("{{") || raw.contains("[[");
+    let value = word.value.replace('\n', "\\n").replace('\t', "\\t");
+    if dynamic {
+        md.push_str(&format!(
+            "\n\n**Value:** `{value}`, computed when the instruction runs."
+        ));
+    } else if p.kind == ParamKind::Number {
+        match word.value.parse::<usize>() {
+            Ok(n) => md.push_str(&format!("\n\n**Value:** `{n}`")),
+            Err(_) => md.push_str(&format!("\n\n⚠️ `{value}` is not a non-negative integer.")),
+        }
+    } else {
+        md.push_str(&format!(
+            "\n\n**Value:** `{value}`{}",
+            if word.quoted { " (quotes removed)" } else { "" }
+        ));
+    }
+    // Names: where else they are defined or used.
+    let kind = match (instr.mnemonic.as_str(), p.name.as_str()) {
+        ("var" | "val" | "mutv" | "eval", "name") => Some(DefKind::Variable { mutable: true }),
+        ("blk" | "cblk", "name") => Some(DefKind::Block),
+        ("rmapd" | "rmape", "map") => Some(DefKind::Map),
+        _ => None,
+    };
+    if let Some(kind) = kind
+        && !word.value.is_empty()
+    {
+        md.push_str("\n\n");
+        md.push_str(&name_markdown(doc, kind, &word.value));
+    }
+    md
 }
 
 fn unknown_markdown(word: &str) -> String {
@@ -525,7 +722,10 @@ pub fn signature_help(doc: &Document, pos: Position, enc: Encoding) -> Option<Si
         .iter()
         .map(|p| ParameterInformation {
             label: ParameterLabel::LabelOffsets([p.label.0 as u32, p.label.1 as u32]),
-            documentation: Some(Documentation::String(kind_label(&p.kind).to_string())),
+            documentation: Some({
+                let (ty, m) = crate::catalog::param_meaning(instr, p);
+                Documentation::String(format!("{ty}: {m}"))
+            }),
         })
         .collect();
     Some(SignatureHelp {
@@ -1154,6 +1354,56 @@ mod tests {
         let d = doc("// c\nvar x = 1;\nate 'a{{x}}b' ; # c\n");
         let toks = semantic_tokens(&d, Encoding::Utf16);
         assert!(toks.len() >= 8);
+    }
+
+    fn hover_text(d: &Document, line: u32, col: u32) -> String {
+        match hover(d, Position::new(line, col), Encoding::Utf8).map(|h| h.contents) {
+            Some(HoverContents::Markup(m)) => m.value,
+            _ => String::new(),
+        }
+    }
+
+    #[test]
+    fn hover_explains_every_point() {
+        let d = doc(
+            "blk tidy assoc tbs;\nrnw 'a+' '$1' [[len(who) + 1]];\nvar who = x;\neval 'who + 2' in n;\nifdc x do tua;\nate {{who}};",
+        );
+        // The instruction name and its keyword both show the instruction.
+        let blk = hover_text(&d, 0, 1);
+        assert!(blk.contains("blk {name} assoc {instruction};"), "{blk}");
+        let assoc = hover_text(&d, 0, 10);
+        assert!(
+            assoc.contains("keyword of `blk`") && assoc.contains(&blk),
+            "{assoc}"
+        );
+        // A parameter shows its type, then the instruction.
+        let name = hover_text(&d, 0, 5);
+        assert!(
+            name.contains("**Type:** block name") && name.contains("blk {name}"),
+            "{name}"
+        );
+        let pattern = hover_text(&d, 1, 5);
+        assert!(
+            pattern.contains("**Type:** regular expression"),
+            "{pattern}"
+        );
+        assert!(hover_text(&d, 1, 9).contains("replacement template"));
+        // Inside an expression: function, variable, operator.
+        let f = hover_text(&d, 1, 16);
+        assert!(
+            f.contains("len(value)") && f.contains("**Type:** number"),
+            "{f}"
+        );
+        assert!(hover_text(&d, 1, 20).contains("var who = x;"));
+        assert!(hover_text(&d, 1, 25).contains("Addition"));
+        // eval's first parameter is an expression.
+        assert!(hover_text(&d, 3, 6).contains("var who = x;"));
+        assert!(hover_text(&d, 3, 10).contains("Addition"));
+        // A nested instruction says where it sits.
+        assert!(hover_text(&d, 4, 11).contains("Nested instruction"));
+        // `{{who}}` and `;`.
+        assert!(hover_text(&d, 5, 6).contains("replaced by the value of `who`"));
+        assert!(hover_text(&d, 5, 11).contains("ends the instruction"));
     }
 
     /// Every feature at every position of awkward documents must not panic.

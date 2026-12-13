@@ -4,6 +4,7 @@
 
 mod catalog;
 mod document;
+mod expr;
 mod features;
 mod lexer;
 mod position;
