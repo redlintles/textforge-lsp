@@ -5,7 +5,10 @@
 Full language support for [TextForge](https://crates.io/crates/textforge)
 pipelines (`.textforge`, `.tft`, and files starting with a `#!… txf` shebang):
 
-- Syntax and semantic highlighting, file icon
+- Syntax and semantic highlighting, file icons for pipelines (`.textforge`,
+  `.tft`) and bytecode (`.textforgebc`, `.tfb`)
+- Validation and completion of `.txfrc` files (the `txf` CLI configuration)
+  with TextForge's JSON schema
 - Completion of every instruction, inserted as a snippet, plus keywords,
   variables, built-ins, blocks, maps and file paths
 - Documentation on hover for every point of a line: instructions, keywords,

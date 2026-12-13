@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">TextForge Binary</title>
+  <desc id="desc">A binary file mark using a bold sequence of zeroes and ones around the TextForge orange transformation core.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Binary input: 0 1 0 -->
+    <circle cx="17" cy="38" r="8" stroke="#26334A" stroke-width="7"/>
+    <path d="M39 30v16" stroke="#26334A" stroke-width="7"/>
+    <circle cx="61" cy="38" r="8" stroke="#26334A" stroke-width="7"/>
+
+    <!-- Binary output: 1 0 1 -->
+    <path d="M67 82v16" stroke="#26334A" stroke-width="7"/>
+    <circle cx="89" cy="90" r="8" stroke="#26334A" stroke-width="7"/>
+    <path d="M111 82v16" stroke="#26334A" stroke-width="7"/>
+
+    <!-- TextForge transformation core -->
+    <path d="M64 49 79 64 64 79 49 64Z" fill="#F28C28" stroke="#F28C28" stroke-width="3"/>
+    <path d="m60 58 8 6-8 6" stroke="#172033" stroke-width="5"/>
+
+    <!-- Compact binary-data frame -->
+    <path d="M12 64h24 M92 64h24" stroke="#26334A" stroke-width="6"/>
+  </g>
+</svg>

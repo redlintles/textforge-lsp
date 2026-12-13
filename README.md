@@ -54,6 +54,18 @@ cargo install --path .
 Check it with `textforge-lsp --version`. `textforge-lsp --list` prints every
 instruction with its syntax.
 
+## File types
+
+These are the extensions TextForge itself accepts (`check_file_path` in
+`textforge::utils::validations`, version 0.4.0):
+
+| Extension | What | Handled by |
+|---|---|---|
+| `.textforge`, `.tft` | Text pipeline | Language server, highlighting, icon |
+| `.textforgebc`, `.tfb` | Bytecode pipeline (`bytecode` feature) | Icon only (binary file) |
+| `.txfrc` | JSON configuration of the `txf` CLI | JSON schema (VS Code) |
+| no extension, `#!/usr/bin/env txf` | Executable text pipeline | Recognized by its first line |
+
 ## Editor setup
 
 All configurations start the same command, `textforge-lsp`, with no
@@ -63,7 +75,9 @@ arguments. Ready-to-use files are in [`editors/`](editors).
 
 The **TextForge** extension in [`editors/vscode`](editors/vscode) gives full
 language support: the `textforge` language (`.textforge`, `.tft`, and files
-whose first line is a `#!… txf` shebang), its file icon, a TextMate grammar,
+whose first line is a `#!… txf` shebang), file icons for pipelines and for
+bytecode (`.textforgebc`, `.tfb`), validation of `.txfrc` files with
+TextForge's JSON schema, a TextMate grammar,
 comment toggling and the language server, **bundled** in the
 platform-specific packages. Each release attaches one `.vsix` per platform
 (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`, `win32-x64`,

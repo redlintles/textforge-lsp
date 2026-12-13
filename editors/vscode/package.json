@@ -37,6 +37,26 @@
           "light": "./icons/textforge-light.svg",
           "dark": "./icons/textforge-dark.svg"
         }
+      },
+      {
+        "id": "textforge-bytecode",
+        "aliases": [
+          "TextForge Bytecode"
+        ],
+        "extensions": [
+          ".textforgebc",
+          ".tfb"
+        ],
+        "icon": {
+          "light": "./icons/textforge-binary-light.svg",
+          "dark": "./icons/textforge-binary-dark.svg"
+        }
+      },
+      {
+        "id": "json",
+        "filenames": [
+          ".txfrc"
+        ]
       }
     ],
     "grammars": [
@@ -82,6 +102,12 @@
       {
         "command": "textforge.showServerVersion",
         "title": "TextForge: Show Language Server Version"
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ".txfrc",
+        "url": "./schemas/txfrc.schema.json"
       }
     ]
   },
