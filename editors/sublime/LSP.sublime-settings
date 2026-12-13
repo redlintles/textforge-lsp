@@ -1,0 +1,12 @@
+// Preferences > Package Settings > LSP > Settings, merged into "clients".
+// Requires the "LSP" package (Package Control) and the TextForge syntax
+// from TextForge.sublime-syntax (copy it to your Packages/User folder).
+{
+  "clients": {
+    "textforge-lsp": {
+      "enabled": true,
+      "command": ["textforge-lsp"],
+      "selector": "source.textforge"
+    }
+  }
+}

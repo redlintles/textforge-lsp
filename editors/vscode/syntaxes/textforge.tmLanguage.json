@@ -1,0 +1,143 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "TextForge",
+  "scopeName": "source.textforge",
+  "fileTypes": [
+    "textforge",
+    "tft"
+  ],
+  "patterns": [
+    {
+      "include": "#line-comment"
+    },
+    {
+      "include": "#instruction"
+    },
+    {
+      "include": "#trailing-comment"
+    }
+  ],
+  "repository": {
+    "line-comment": {
+      "match": "^\\s*(//|#).*$",
+      "name": "comment.line.textforge"
+    },
+    "trailing-comment": {
+      "match": "(?<=;)\\s*(//|#).*$",
+      "name": "comment.line.textforge"
+    },
+    "instruction": {
+      "begin": "^\\s*([A-Za-z]+)\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "keyword.control.instruction.textforge"
+        }
+      },
+      "end": "(;)(?=\\s*(?://|#|$))|$",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.terminator.textforge"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#nested"
+        },
+        {
+          "include": "#keywords"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#interpolation"
+        },
+        {
+          "include": "#numbers"
+        }
+      ]
+    },
+    "nested": {
+      "match": "\\b(do|assoc|apply|times)\\s+([A-Za-z]+)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.other.textforge"
+        },
+        "2": {
+          "name": "keyword.control.instruction.textforge"
+        }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "(?<=\\s)(do|assoc|apply|times|in|add)(?=\\s)",
+          "name": "keyword.other.textforge"
+        },
+        {
+          "match": "(?<=\\s)=(?=\\s)",
+          "name": "keyword.operator.assignment.textforge"
+        }
+      ]
+    },
+    "interpolation": {
+      "patterns": [
+        {
+          "match": "\\{\\{\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\}\\}",
+          "name": "variable.other.textforge"
+        },
+        {
+          "begin": "\\[\\[",
+          "end": "\\]\\]",
+          "name": "meta.embedded.expression.textforge",
+          "patterns": [
+            {
+              "match": "\\b__[A-Z_]+__\\b",
+              "name": "variable.language.textforge"
+            },
+            {
+              "match": "\\b\\d+(\\.\\d+)?\\b",
+              "name": "constant.numeric.textforge"
+            },
+            {
+              "match": "[-+*/%<>=!&|]+",
+              "name": "keyword.operator.textforge"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "'",
+          "end": "'",
+          "name": "string.quoted.single.textforge",
+          "patterns": [
+            {
+              "include": "#interpolation"
+            }
+          ]
+        },
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.textforge",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.textforge"
+            },
+            {
+              "include": "#interpolation"
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "match": "(?<=\\s)\\d+(?=\\s|;|$)",
+      "name": "constant.numeric.textforge"
+    }
+  }
+}

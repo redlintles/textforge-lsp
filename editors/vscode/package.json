@@ -1,0 +1,78 @@
+{
+  "name": "textforge",
+  "displayName": "TextForge",
+  "description": "TextForge pipelines (.textforge, .tft): completion, documentation on hover, signature help, diagnostics and more, through textforge-lsp.",
+  "version": "0.1.0",
+  "publisher": "redlintles",
+  "license": "GPL-3.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/redlintles/textforge-lsp"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Formatters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "textforge",
+        "aliases": [
+          "TextForge",
+          "textforge"
+        ],
+        "extensions": [
+          ".textforge",
+          ".tft"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "textforge",
+        "scopeName": "source.textforge",
+        "path": "./syntaxes/textforge.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "TextForge",
+      "properties": {
+        "textforge.server.path": {
+          "type": "string",
+          "default": "textforge-lsp",
+          "markdownDescription": "Path to the `textforge-lsp` executable. The default finds it on `PATH` (installed with `cargo install`)."
+        },
+        "textforge.server.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra arguments for textforge-lsp."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "textforge.restartServer",
+        "title": "TextForge: Restart Language Server"
+      }
+    ]
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1"
+  },
+  "scripts": {
+    "package": "vsce package"
+  }
+}

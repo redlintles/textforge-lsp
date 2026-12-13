@@ -1,0 +1,30 @@
+// Open this file in your editor to try textforge-lsp.
+// Hover an instruction for its documentation, type a new line to get
+// completions, and watch the diagnostics on the last lines.
+
+var who = 'world';
+val greeting = 'Hello';
+
+tbs;
+atb '{{greeting}}, ';
+ate ', {{who}}!';
+
+// Blocks collect instructions and run them later.
+blk tidy assoc dle;
+blk tidy assoc uniqln;
+cblk tidy;
+
+// Conditionals, loops and sections.
+ifdc 'TODO' do apl 'has todos';
+iter 3 times ate '[[__COUNTER__]]';
+onln 0 apply tua;
+
+// Replacement maps.
+rmapd fix add 'teh' 'the';
+rmape fix;
+
+// Errors the server reports while you type:
+tuaa;
+rnw a b notanumber;
+raw "(" x;
+mutv greeting = 'Hi';

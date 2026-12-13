@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "textforge": {
+      "command": ["textforge-lsp"],
+      "highlightingModeRegex": "^TextForge$",
+      "url": "https://github.com/redlintles/textforge-lsp"
+    }
+  }
+}

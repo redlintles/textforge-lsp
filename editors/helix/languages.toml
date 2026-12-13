@@ -1,0 +1,15 @@
+# Add to ~/.config/helix/languages.toml (Linux/macOS)
+# or %AppData%\helix\languages.toml (Windows).
+
+[language-server.textforge-lsp]
+command = "textforge-lsp"
+
+[[language]]
+name = "textforge"
+scope = "source.textforge"
+file-types = ["textforge", "tft"]
+comment-tokens = ["//", "#"]
+roots = []
+language-servers = ["textforge-lsp"]
+auto-format = false
+indent = { tab-width = 4, unit = "    " }

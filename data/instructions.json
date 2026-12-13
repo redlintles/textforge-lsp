@@ -1,0 +1,815 @@
+{
+  "instructions": [
+    {
+      "category": "Files",
+      "docs": "Appends the contents of a UTF-8 file to the end of the current text. A\nmissing file or invalid UTF-8 is an error. The path may use `{{ }}`/`[[ ]]`\ninterpolation; a relative path is resolved from the directory of the pipeline file (the working directory for pipelines built in code). The\nfile is read each time the instruction runs. See `docs/file-instructions.md`.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::apf::Apf};\n\nlet path = std::env::temp_dir().join(format!(\"apf-doc-{}.txt\", std::process::id()));\nstd::fs::write(&path, \" 🍌\").unwrap();\nlet token = Apf::new(&path.to_string_lossy());\nassert_eq!(token.transform(\"banana\".into(), None).unwrap(), \"banana 🍌\");\n```",
+      "kind": "transform",
+      "mnemonic": "apf",
+      "summary": "Append the contents of `file`.",
+      "syntax": "apf {file};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/apf/struct.Apf.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::apl::Apl};\nlet token = Apl::new(\"b\").unwrap();\nassert_eq!(token.transform(\"a\".into(), None).unwrap(), \"a\\nb\");\n```",
+      "kind": "transform",
+      "mnemonic": "apl",
+      "summary": "Append a line.",
+      "syntax": "apl {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/apl/struct.Apl.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Adds `text` to the beginning of `input`\n\n- See Also\n\n- [ATE - Add to End](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ate/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::atb::Atb};\n\nlet token = Atb::new(\"foo\");\nassert_eq!(token.transform(\" bar\".into(), None).unwrap().to_string(), \"foo bar\");\n```",
+      "kind": "transform",
+      "mnemonic": "atb",
+      "summary": "Add `text` to the beginning.",
+      "syntax": "atb {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/atb/struct.Atb.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Appends `text` to the end of `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::ate::Ate};\n\nlet token = Ate::new(\" bar\");\nassert_eq!(token.transform(\"foo\".into(),None).unwrap().to_string(), \"foo bar\");\n```",
+      "kind": "transform",
+      "mnemonic": "ate",
+      "summary": "Add `text` to the end.",
+      "syntax": "ate {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ate/struct.Ate.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Capitalizes the first word of `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::cfw::Cfw};\n\nlet token = Cfw::default();\nassert_eq!(token.transform(\"foo bar\".into(),None).unwrap().to_string(), \"Foo bar\");\n```",
+      "kind": "transform",
+      "mnemonic": "cfw",
+      "summary": "Capitalize the first word.",
+      "syntax": "cfw;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/cfw/struct.Cfw.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Capitalizes the last word of `input`\n\nWords are separated by any whitespace; trailing whitespace is ignored and\nthe rest of the text, separators included, is kept unchanged.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::clw::Clw};\n\nlet token = Clw::default();\nassert_eq!(token.transform(\"foo bar\".into(),None).unwrap().to_string(), \"foo Bar\");\n```",
+      "kind": "transform",
+      "mnemonic": "clw",
+      "summary": "Capitalize the last word.",
+      "syntax": "clw;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/clw/struct.Clw.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Capitalizes every word in a character slice of the input, defined by `start_index` and `end_index` (inclusive).\n\nThe range is applied directly to the character indices of the original string. The extracted chunk is then split\ninto words (using `split_whitespace()`), capitalized individually, and finally reinserted into the original string.\n\n- If `start_index` is out of bounds for the number of characters in the input, an `TextForgeError` is returned.\n- If `end_index` exceeds the input's length, it will be clamped to the input's character count.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::ctc::Ctc};\n\nlet token = Ctc::new(1, 5).unwrap();\nassert_eq!(token.transform(\"bananabananosa\".into(),None).unwrap().to_string(), \"bAnanabananosa\");\n```",
+      "kind": "transform",
+      "mnemonic": "ctc",
+      "summary": "Capitalize the words in the characters `start..=end`.",
+      "syntax": "ctc {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ctc/struct.Ctc.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Capitalizes a range of words delimited by `start_index` and `end_index`(inclusive)\n\nWords are defined as sequences of characters separated by whitespace,\nfollowing the behavior of `input.split_whitespace()`.\n\nIf `start_index` is out of bounds for the number of words in the `input``, an `TextForgeError` is returned.\nIf `end_index` is out of bound for the number of words in the input, it's clamped up to the number of words in `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods,transforms::ctr::Ctr};\nlet token = Ctr::new(1,5).unwrap();\nassert_eq!(token.transform(\"foo bar mar\".into(),None).unwrap().to_string(), \"foo Bar Mar\");\n```",
+      "kind": "transform",
+      "mnemonic": "ctr",
+      "summary": "Capitalize words `start..=end`.",
+      "syntax": "ctr {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ctr/struct.Ctr.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Capitalizes a single word at the given index `i` within the input string.\n\nWords are defined as sequences of characters separated by whitespace,\nfollowing the behavior of `input.split_whitespace()`.\n\nIf `i` is out of bounds for the number of words in the input, an `TextForgeError` is returned.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::cts::Cts};\nlet token = Cts::new(1);\nassert_eq!(token.transform(\"foo bar\".into(),None).unwrap().to_string(), \"foo Bar\");\n```",
+      "kind": "transform",
+      "mnemonic": "cts",
+      "summary": "Capitalize word `index`.",
+      "syntax": "cts {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/cts/struct.Cts.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Delete all characters after `index` in the specified `input`\n\nReturns a `TextForgeError` if `index` does not exist in `input`. At the last\ncharacter there is nothing after it, so the text is returned unchanged.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dla::Dla};\n\nlet token = Dla::new(3);\n\nassert_eq!(token.transform(\"banana orange red blue\".into(),None).unwrap().to_string(), \"bana\")\n\n```",
+      "kind": "transform",
+      "mnemonic": "dla",
+      "summary": "Delete every character after `index`.",
+      "syntax": "dla {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dla/struct.Dla.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Delete all characters before `index` in the specified `input`\n\nIt will throw an `TextForgeError` if index does not exists in the current `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlb::Dlb};\n\nlet token = Dlb::new(3);\n\nassert_eq!(token.transform(\"banana orange red blue\".into(),None).unwrap().to_string(), \"ana orange red blue\")\n\n```",
+      "kind": "transform",
+      "mnemonic": "dlb",
+      "summary": "Delete every character before `index`.",
+      "syntax": "dlb {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlb/struct.Dlb.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Deletes an specific subslice of `input` delimited by `start_index` and `end_index`(inclusive)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlc::Dlc};\n\nlet token = Dlc::new(1,5).unwrap();\n\nassert_eq!(token.transform(\"bananaorangefullofjam\".into(),None).unwrap().to_string(), \"borangefullofjam\")\n\n```",
+      "kind": "transform",
+      "mnemonic": "dlc",
+      "summary": "Delete the characters `start..=end`.",
+      "syntax": "dlc {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlc/struct.Dlc.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dle::Dle};\nlet token = Dle::new().unwrap();\nassert_eq!(token.transform(\"a\\n\\nb\".into(), None).unwrap(), \"a\\nb\");\n```",
+      "kind": "transform",
+      "mnemonic": "dle",
+      "summary": "Delete empty lines.",
+      "syntax": "dle;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dle/struct.Dle.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Deletes the first character of `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlf::Dlf};\n\nlet token = Dlf::default();\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"anana\");\n```",
+      "kind": "transform",
+      "mnemonic": "dlf",
+      "summary": "Delete the first character.",
+      "syntax": "dlf;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlf/struct.Dlf.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Deletes the last character of `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dll::Dll};\n\nlet token = Dll::default();\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"banan\");\n```",
+      "kind": "transform",
+      "mnemonic": "dll",
+      "summary": "Delete the last character.",
+      "syntax": "dll;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dll/struct.Dll.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlm::Dlm};\nlet token = Dlm::new(\"^b$\").unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"a\\n\");\n```",
+      "kind": "transform",
+      "mnemonic": "dlm",
+      "summary": "Delete the lines that match `pattern`.",
+      "syntax": "dlm {pattern};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlm/struct.Dlm.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dln::Dln};\nlet token = Dln::new(0).unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"b\");\n```",
+      "kind": "transform",
+      "mnemonic": "dln",
+      "summary": "Delete `line`.",
+      "syntax": "dln {line};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dln/struct.Dln.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlna::Dlna};\nlet token = Dlna::new(0).unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"a\\n\");\n```",
+      "kind": "transform",
+      "mnemonic": "dlna",
+      "summary": "Delete the lines after `line`.",
+      "syntax": "dlna {line};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlna/struct.Dlna.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlnb::Dlnb};\nlet token = Dlnb::new(1).unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"b\");\n```",
+      "kind": "transform",
+      "mnemonic": "dlnb",
+      "summary": "Delete the lines before `line`.",
+      "syntax": "dlnb {line};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlnb/struct.Dlnb.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dlni::Dlni};\nlet token = Dlni::new(1, 1).unwrap();\nassert_eq!(token.transform(\"a\\nb\\nc\".into(), None).unwrap(), \"a\\nc\");\n```",
+      "kind": "transform",
+      "mnemonic": "dlni",
+      "summary": "Delete lines `start..=end`.",
+      "syntax": "dlni {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dlni/struct.Dlni.html"
+    },
+    {
+      "category": "Delete",
+      "docs": "Delete's a single character specified by `index` in `input`\n\nIt will throw an `TextForgeError` if index does not exists in `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::dls::Dls};\n\nlet token = Dls::new(3);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"banna\");\n```",
+      "kind": "transform",
+      "mnemonic": "dls",
+      "summary": "Delete the character at `index`.",
+      "syntax": "dls {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/dls/struct.Dls.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Finds every non-overlapping match of `pattern` in `input`, discards everything\nthat did not match, and joins the surviving matches (in the order they appear)\nwith `separator`.\n\nIf `pattern` matches nothing, the result is an empty string — the whole input\nis discarded. If `pattern` can match an empty string (e.g. `\"a*\"`), every match\nposition still counts, so the output may contain a lot of `separator`s.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::emj::Emj};\n\nlet token = Emj::new(\"orange\", \",\").unwrap();\n\nassert_eq!(\n    token.transform(\"banana orange banana orange\".into(),None).unwrap().to_string(),\n    \"orange,orange\");\n```",
+      "kind": "transform",
+      "mnemonic": "emj",
+      "summary": "Keep only the matches, joined with `separator`.",
+      "syntax": "emj {pattern} {separator};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/emj/struct.Emj.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Escapes Special HTML Characters in `input` to HTML Entities\nSo they can be rendered correctly later\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::htmle::Htmle};\n\nlet token = Htmle::default();\n\nassert_eq!(token.transform(\"<div>banana</div>\".into(),None).unwrap().to_string(), \"&lt;div&gt;banana&lt;&#x2F;div&gt;\");\n```",
+      "kind": "transform",
+      "mnemonic": "htmle",
+      "summary": "Escape HTML special characters.",
+      "syntax": "htmle;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/htmle/struct.Htmle.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Unescapes Special HTML Entities in `input` to their corresponding characters\nUsed when some HTML text is gonna be processed as a normal string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::htmlu::Htmlu};\n\nlet token = Htmlu::default();\n\nassert_eq!(token.transform(\"&lt;div&gt;banana&lt;/div&gt;\".into(),None).unwrap().to_string(), \"<div>banana</div>\");\n```",
+      "kind": "transform",
+      "mnemonic": "htmlu",
+      "summary": "Unescape HTML entities.",
+      "syntax": "htmlu;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/htmlu/struct.Htmlu.html"
+    },
+    {
+      "category": "Files",
+      "docs": "Inserts the contents of a UTF-8 file into the current text, with exactly the\nindex rules and the argument order of `ins {index} {text}`: index 0 is the\nstart; any other index inserts after the character at that position (base\n0); an index equal to the character count appends; a larger one is an\nerror. Up to 0.3.1 the order was `inf {file} {index}`. The file is read first, so a file error is\nreported before an index error. The path may use\n`{{ }}`/`[[ ]]` interpolation; a relative path is resolved from the\ndirectory of the pipeline file (the working directory for pipelines built\nin code). See `docs/file-instructions.md`.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::inf::Inf};\n\nlet path = std::env::temp_dir().join(format!(\"inf-doc-{}.txt\", std::process::id()));\nstd::fs::write(&path, \" orange\").unwrap();\nlet token = Inf::new(1, &path.to_string_lossy());\nassert_eq!(token.transform(\"banana\".into(), None).unwrap(), \"ba orangenana\");\n```",
+      "kind": "transform",
+      "mnemonic": "inf",
+      "summary": "Insert the contents of `file` after the character at `index` (`0` inserts at the start).",
+      "syntax": "inf {index} {file};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/inf/struct.Inf.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::inl::Inl};\nlet token = Inl::new(1, \"x\").unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"a\\nx\\nb\");\n```",
+      "kind": "transform",
+      "mnemonic": "inl",
+      "summary": "Insert a line before `line` (one past the last appends).",
+      "syntax": "inl {line} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/inl/struct.Inl.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Index `0` inserts `text` at the start of `input`; any other index inserts\nit after the character at that position (base 0). An index equal to the\nnumber of characters appends.\n\nIf index does not exists in current string, `TextForgeError` is returned\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::ins::Ins};\n\nlet token = Ins::new(2,\"orange\");\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"banorangeana\");\n\nlet at_start = Ins::new(0,\"orange\");\nassert_eq!(at_start.transform(\"banana\".into(),None).unwrap().to_string(), \"orangebanana\");\n```",
+      "kind": "transform",
+      "mnemonic": "ins",
+      "summary": "Insert `text` after the character at `index` (`0` inserts at the start).",
+      "syntax": "ins {index} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ins/struct.Ins.html"
+    },
+    {
+      "category": "Case",
+      "docs": "If `input` is a string whose words are separated by spaces, join `input` as a camelCase string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jcmc::Jcmc};\n\nlet token = Jcmc::default();\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"bananaOrangeFullOfJam\");\n// Each word is lowercased, then every word but the first is capitalized.\nassert_eq!(token.transform(\"Hello World\".into(),None).unwrap().to_string(), \"helloWorld\");\nassert_eq!(token.transform(\"HTTP server\".into(),None).unwrap().to_string(), \"httpServer\");\nassert_eq!(token.transform(\"Élan vital\".into(),None).unwrap().to_string(), \"élanVital\");\n```",
+      "kind": "transform",
+      "mnemonic": "jcmc",
+      "summary": "Join the words as camelCase.",
+      "syntax": "jcmc;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jcmc/struct.Jcmc.html"
+    },
+    {
+      "category": "Case",
+      "docs": "If `input` is a string whose words are separated by spaces, join `input` as a kebab-case lowercased string\nFor conversion between the screaming and normal versions of this case style, use the tokens TLA(To Lowercase All) and TUA(To Uppercase All) together with this one.\n\nSee Also:\n\n- [`Tua` - To Uppercase All](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tua/index.html)\n- [`Tla` - To Lowercase All](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tla/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jkbc::Jkbc};\n\nlet token = Jkbc::default();\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"banana-orange-full-of-jam\");\n```",
+      "kind": "transform",
+      "mnemonic": "jkbc",
+      "summary": "Join the words as kebab-case.",
+      "syntax": "jkbc;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jkbc/struct.Jkbc.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::joinln::Joinln};\nlet token = Joinln::new(\" \").unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"a b\");\n```",
+      "kind": "transform",
+      "mnemonic": "joinln",
+      "summary": "Join the lines with `separator`.",
+      "syntax": "joinln {separator};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/joinln/struct.Joinln.html"
+    },
+    {
+      "category": "Case",
+      "docs": "If `input` is a string whose words are separated by spaces, join `input` as a PascalCase string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jpsc::Jpsc};\n\nlet token = Jpsc::default();\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"BananaOrangeFullOfJam\");\n// Each word is lowercased, then capitalized.\nassert_eq!(token.transform(\"HTTP server\".into(),None).unwrap().to_string(), \"HttpServer\");\n```",
+      "kind": "transform",
+      "mnemonic": "jpsc",
+      "summary": "Join the words as PascalCase.",
+      "syntax": "jpsc;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jpsc/struct.Jpsc.html"
+    },
+    {
+      "category": "Case",
+      "docs": "If `input` is a string whose words are separated by spaces, join `input` as a snake_case lowercased string\nFor conversion between the screaming and normal versions of this case style, use the tokens TLA(To Lowercase All) and TUA(To Uppercase All) together with this one.\n\nSee Also:\n\n- [`Tua` - To Uppercase All](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tua/index.html)\n- [`Tla` - To Lowercase All](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tla/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jsnc::Jsnc};\n\nlet token = Jsnc::default();\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"banana_orange_full_of_jam\");\n```",
+      "kind": "transform",
+      "mnemonic": "jsnc",
+      "summary": "Join the words as snake_case.",
+      "syntax": "jsnc;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jsnc/struct.Jsnc.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Escapes JSON Special Characters in `input` with serde_json::to_string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jsone::Jsone};\n\n\nlet token = Jsone::default();\nlet expected_output = \"\\\"{banana: '10'}\\\"\".to_string();\n\nassert_eq!(token.transform(\"{banana: '10'}\".into(),None).unwrap().to_string(), expected_output);\n```",
+      "kind": "transform",
+      "mnemonic": "jsone",
+      "summary": "Escape as a JSON string.",
+      "syntax": "jsone;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jsone/struct.Jsone.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Unescapes JSON Special Characters in `input` with serde_json::from_str\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::jsonu::Jsonu};\n\n\nlet token = Jsonu::default();\n\nlet expected_output = \"{banana: '10'}\".to_string();\n\nassert_eq!(token.transform(\"\\\"{banana: '10'}\\\"\".into(),None).unwrap().to_string(), expected_output);\n```",
+      "kind": "transform",
+      "mnemonic": "jsonu",
+      "summary": "Unescape a JSON string.",
+      "syntax": "jsonu;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/jsonu/struct.Jsonu.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::klm::Klm};\nlet token = Klm::new(\"^b$\").unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"b\");\n```",
+      "kind": "transform",
+      "mnemonic": "klm",
+      "summary": "Keep the lines that match `pattern`.",
+      "syntax": "klm {pattern};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/klm/struct.Klm.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::nln::Nln};\nlet token = Nln::new().unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"ab\");\n```",
+      "kind": "transform",
+      "mnemonic": "nln",
+      "summary": "Remove every line terminator.",
+      "syntax": "nln;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/nln/struct.Nln.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Repeats `text` characters until `max_len` is reached, and then insert the result at the beggining of `input`\n\nSee Also:\n\n- [`Padr` - Pad Right](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/padr/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::padl::Padl};\n\nlet token = Padl::new(\"xy\", 7);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"xbanana\");\n```",
+      "kind": "transform",
+      "mnemonic": "padl",
+      "summary": "Pad on the left with `text` up to `length` characters.",
+      "syntax": "padl {text} {length};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/padl/struct.Padl.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Repeats `text` characters until `max_len` is reached, and then insert the result at the end of `input`\n\nSee Also:\n\n- [`Padr` - Pad Left](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/padr/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::padr::Padr};\n\nlet token = Padr::new(\"xy\", 7);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"bananax\");\n```",
+      "kind": "transform",
+      "mnemonic": "padr",
+      "summary": "Pad on the right with `text` up to `length` characters.",
+      "syntax": "padr {text} {length};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/padr/struct.Padr.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::pln::Pln};\nlet token = Pln::new(\"b\").unwrap();\nassert_eq!(token.transform(\"a\".into(), None).unwrap(), \"b\\na\");\n```",
+      "kind": "transform",
+      "mnemonic": "pln",
+      "summary": "Prepend a line.",
+      "syntax": "pln {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/pln/struct.Pln.html"
+    },
+    {
+      "category": "Files",
+      "docs": "Inserts the contents of a UTF-8 file at the beginning of the current text,\nthe counterpart of [`Apf`](https://docs.rs/textforge/0.4.0/textforge/apf/struct.Apf.html). A missing file or invalid\nUTF-8 is an error. The path may use `{{ }}`/`[[ ]]` interpolation; a\nrelative path is resolved from the directory of the pipeline file (the working directory for pipelines built in code). The file is read each\ntime the instruction runs. See `docs/file-instructions.md`.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::ppf::Ppf};\n\nlet path = std::env::temp_dir().join(format!(\"ppf-doc-{}.txt\", std::process::id()));\nstd::fs::write(&path, \"🍌 \").unwrap();\nlet token = Ppf::new(&path.to_string_lossy());\nassert_eq!(token.transform(\"banana\".into(), None).unwrap(), \"🍌 banana\");\n```",
+      "kind": "transform",
+      "mnemonic": "ppf",
+      "summary": "Prepend the contents of `file`.",
+      "syntax": "ppf {file};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/ppf/struct.Ppf.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Replace all ocurrences of `pattern` in `input` with `text_to_replace`\n\nSee Also:\n\n- [`RCW` - Replace Count With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/index.html)\n- [`RFW` - Replace First With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rfw/index.html)\n- [`RLW` - Replace Last With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rlw/index.html)\n- [`RNW` - Replace Nth With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rnw/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::raw::Raw};\n\nlet token = Raw::new(&\"a\", \"b\").unwrap();\n\nassert_eq!(token.transform(\"aaaaa\".into(),None).unwrap().to_string(), \"bbbbb\");\n```",
+      "kind": "transform",
+      "mnemonic": "raw",
+      "summary": "Replace every match of `pattern` with `text`.",
+      "syntax": "raw {pattern} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/raw/struct.Raw.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Replace `count` ocurrences of `pattern` in `input` with `text_to_replace`\n\nSee Also:\n\n- [`RAW` - Replace All With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/index.html)\n- [`RFW` - Replace First With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rfw/index.html)\n- [`RLW` - Replace Last With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rlw/index.html)\n- [`RNW` - Replace Nth With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rnw/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rcw::Rcw};\n\nlet token = Rcw::new(&\"a\", \"b\", 3).unwrap();\n\nassert_eq!(token.transform(\"aaaaa\".into(), None).unwrap().to_string(), \"bbbaa\");\n```",
+      "kind": "transform",
+      "mnemonic": "rcw",
+      "summary": "Replace the first `count` matches.",
+      "syntax": "rcw {pattern} {text} {count};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/struct.Rcw.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Reverses `input` character order. A `\\r\\n` line break is kept as `\\r\\n`\n(reversed character by character it would become `\\n\\r`).\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rev::Rev};\n\nlet token = Rev::default();\nassert_eq!(token.transform(\"foobar\".into(),None).unwrap().to_string(), \"raboof\");\nassert_eq!(token.transform(\"ab\\r\\ncd\".into(),None).unwrap().to_string(), \"dc\\r\\nba\");\n```",
+      "kind": "transform",
+      "mnemonic": "rev",
+      "summary": "Reverse the characters.",
+      "syntax": "rev;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rev/struct.Rev.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::revln::Revln};\nlet token = Revln::new().unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"b\\na\");\n```",
+      "kind": "transform",
+      "mnemonic": "revln",
+      "summary": "Reverse the order of the lines.",
+      "syntax": "revln;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/revln/struct.Revln.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Replace the first ocurrency of `pattern` in `input` with `text_to_replace`\n\nSee Also:\n\n- [`RAW` - Replace All With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/raw/index.html)\n- [`RCW` - Replace First With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/index.html)\n- [`RLW` - Replace Last With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rlw/index.html)\n- [`RNW` - Replace Nth With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rnw/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rfw::Rfw};\n\nlet token = Rfw::new(&\"a\", \"b\").unwrap();\n\nassert_eq!(token.transform(\"aaaaa\".into(),None).unwrap().to_string(), \"baaaa\");\n```",
+      "kind": "transform",
+      "mnemonic": "rfw",
+      "summary": "Replace the first match.",
+      "syntax": "rfw {pattern} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rfw/struct.Rfw.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rln::Rln};\nlet token = Rln::new(1, \"x\").unwrap();\nassert_eq!(token.transform(\"a\\nb\".into(), None).unwrap(), \"a\\nx\");\n```",
+      "kind": "transform",
+      "mnemonic": "rln",
+      "summary": "Replace the content of `line`, keeping its terminator.",
+      "syntax": "rln {line} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rln/struct.Rln.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Replace the last occurrence of `pattern` in `input` with `text_to_replace`.\nThe text is unchanged when nothing matches. As in `raw`, the replacement is\na template: `$1` and `${name}` insert capture groups, `$$` is a literal `$`.\n\nSee Also:\n\n- [`RAW` - Replace All With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/raw/index.html)\n- [`RCW` - Replace Count With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/index.html)\n- [`RFW` - Replace First With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rfw/index.html)\n- [`RNW` - Replace Nth With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rnw/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rlw::Rlw};\n\nlet token = Rlw::new(&\"a\", \"b\").unwrap();\n\nassert_eq!(token.transform(\"aaaaa\".into(),None).unwrap().to_string(), \"aaaab\");\n\nlet groups = Rlw::new(&\"(\\\\w)(\\\\d)\", \"$2$1\").unwrap();\nassert_eq!(groups.transform(\"a1 b2\".into(),None).unwrap().to_string(), \"a1 2b\");\n```",
+      "kind": "transform",
+      "mnemonic": "rlw",
+      "summary": "Replace the last match.",
+      "syntax": "rlw {pattern} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rlw/struct.Rlw.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "```rust\nuse textforge::tokens::transforms::rmape::Rmape;\nlet _token = Rmape::default();\n```",
+      "kind": "transform",
+      "mnemonic": "rmape",
+      "summary": "Apply a replacement map defined with `rmapd`, without cascading.",
+      "syntax": "rmape {map};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rmape/struct.Rmape.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "",
+      "kind": "transform",
+      "mnemonic": "rmp",
+      "summary": "Remove every match of `pattern`.",
+      "syntax": "rmp {pattern};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rmp/struct.Rmp.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Removes all whitespaces in `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rmws::Rmws};\n\nlet token = Rmws::default();\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"bananaorangefullofjam\");\n```",
+      "kind": "transform",
+      "mnemonic": "rmws",
+      "summary": "Remove all whitespace.",
+      "syntax": "rmws;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rmws/struct.Rmws.html"
+    },
+    {
+      "category": "Replace and match (regular expressions)",
+      "docs": "Replace the `n`th occurrence (base 0) of `pattern` in `input` with\n`text_to_replace`. The text is unchanged when there is no match `n`. As in\n`raw`, the replacement is a template: `$1` and `${name}` insert capture\ngroups, `$$` is a literal `$`.\n\nSee Also:\n\n- [`RAW` - Replace All With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/raw/index.html)\n- [`RCW` - Replace Count With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rcw/index.html)\n- [`RFW` - Replace First With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rfw/index.html)\n- [`RLW` - Replace Last With](https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rlw/index.html)\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rnw::Rnw};\n\nlet token = Rnw::new(&\"a\", \"b\", 2).unwrap();\n\nassert_eq!(token.transform(\"aaaaa\".into(),None).unwrap().to_string(), \"aabaa\");\n\nlet groups = Rnw::new(&\"(\\\\w)(\\\\d)\", \"$2$1\", 1).unwrap();\nassert_eq!(groups.transform(\"a1 b2 c3\".into(),None).unwrap().to_string(), \"a1 2b c3\");\n```",
+      "kind": "transform",
+      "mnemonic": "rnw",
+      "summary": "Replace the `n`th match.",
+      "syntax": "rnw {pattern} {text} {n};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rnw/struct.Rnw.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Repeats `input` n `times`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rpt::Rpt};\n\nlet token = Rpt::new(3);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"bananabananabanana\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "rpt",
+      "summary": "Repeat the text `times` times.",
+      "syntax": "rpt {times};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rpt/struct.Rpt.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Rotates `input` to the left `n` times\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rtl::Rtl};\n\nlet token = Rtl::new(3);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"anaban\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "rtl",
+      "summary": "Rotate the characters `times` positions to the left.",
+      "syntax": "rtl {times};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rtl/struct.Rtl.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Rotates `input` to the right `n` times\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::rtr::Rtr};\n\nlet token = Rtr::new(2);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"nabana\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "rtr",
+      "summary": "Rotate the characters `times` positions to the right.",
+      "syntax": "rtr {times};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/rtr/struct.Rtr.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Line indices start at 0 (Golden Rule 22); shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::slnc::Slnc};\nlet token = Slnc::new(1, 1).unwrap();\nassert_eq!(token.transform(\"a\\nb\\nc\".into(), None).unwrap(), \"b\\n\");\n```",
+      "kind": "transform",
+      "mnemonic": "slnc",
+      "summary": "Keep only lines `start..=end`.",
+      "syntax": "slnc {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/slnc/struct.Slnc.html"
+    },
+    {
+      "category": "Trim and select",
+      "docs": "Selects a subslice of `input` delimited by `start_index` and `end_index`(inclusive) discarding the rest in the process\nIf end_index is bigger than the length of the string, the subslice will include up to the last character of `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods,transforms::slt::Slt};\n\nlet token = Slt::new(1,9999).unwrap();\n\nassert_eq!(token.transform(\"banàna\".into(),None).unwrap().to_string(), \"anàna\");\n\n\n```",
+      "kind": "transform",
+      "mnemonic": "slt",
+      "summary": "Keep only the characters `start..=end`.",
+      "syntax": "slt {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/slt/struct.Slt.html"
+    },
+    {
+      "category": "Add, insert and repeat",
+      "docs": "Split `input` characters in a result whose chars are separed by spaces\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::splc::Splc};\n\nlet token = Splc::default();\n\nassert_eq!(token.transform(\"banana\".into(), None).unwrap().to_string(), \"b a n a n a\");\n```",
+      "kind": "transform",
+      "mnemonic": "splc",
+      "summary": "Separate every character with a space.",
+      "syntax": "splc;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/splc/struct.Splc.html"
+    },
+    {
+      "category": "Trim and select",
+      "docs": "Splits `input` by `pattern and return `index` of the resulting vec,\n*discarding* the rest of the text in the process.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::sslt::Sslt};\n\nlet token = Sslt::new(\"_\", 1).unwrap();\n\nassert_eq!(token.transform(\"foobar_foo_bar_bar_foo_barfoo\".into(),None).unwrap().to_string(), \"foo\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "sslt",
+      "summary": "Split by `pattern` and keep piece `index`.",
+      "syntax": "sslt {pattern} {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/sslt/struct.Sslt.html"
+    },
+    {
+      "category": "Trim and select",
+      "docs": "Trim Both Sides of `input`, removing all spaces from both the beginning and the end\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tbs::Tbs};\n\nlet token = Tbs::default();\n\nassert_eq!(token.transform(\"   banana   \".into(),None).unwrap().to_string(), \"banana\");\n```",
+      "kind": "transform",
+      "mnemonic": "tbs",
+      "summary": "Trim whitespace on both sides.",
+      "syntax": "tbs;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tbs/struct.Tbs.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Lowercases every character from `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tla::Tla};\n\nlet token = Tla::default();\n\nassert_eq!(token.transform(\"BANANA\".into(),None).unwrap().to_string(), \"banana\");\n```",
+      "kind": "transform",
+      "mnemonic": "tla",
+      "summary": "Lowercase everything.",
+      "syntax": "tla;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tla/struct.Tla.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Lowercases every character from a chunk delimited by `start_index` and `end_index`(inclusive) in `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tlcc::Tlcc};\n\nlet token = Tlcc::new(1,4).unwrap();\n\nassert_eq!(token.transform(\"BANANA\".into(),None).unwrap().to_string(), \"BananA\");\n```",
+      "kind": "transform",
+      "mnemonic": "tlcc",
+      "summary": "Lowercase the characters `start..=end`.",
+      "syntax": "tlcc {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tlcc/struct.Tlcc.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Lowercases a single character in `input` identified by `index`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tlcs::Tlcs};\n\nlet token = Tlcs::new(1);\n\nassert_eq!(token.transform(\"BANANA\".into(),None).unwrap().to_string(), \"BaNANA\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "tlcs",
+      "summary": "Lowercase the character at `index`.",
+      "syntax": "tlcs {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tlcs/struct.Tlcs.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Lowercase a single word of string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tlcw::Tlcw};\n\nlet token = Tlcw::new(1);\n\nassert_eq!(token.transform(\"BANANA ORANGE FULL OF JAM\".into(),None).unwrap().to_string(), \"BANANA orange FULL OF JAM\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "tlcw",
+      "summary": "Lowercase word `index`.",
+      "syntax": "tlcw {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tlcw/struct.Tlcw.html"
+    },
+    {
+      "category": "Trim and select",
+      "docs": "Trim the left Side of `input`, removing all spaces from the beginning\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tls::Tls};\n\nlet token = Tls::default();\n\nassert_eq!(token.transform(\"   banana   \".into(),None).unwrap().to_string(), \"banana   \");\n```",
+      "kind": "transform",
+      "mnemonic": "tls",
+      "summary": "Trim whitespace on the left.",
+      "syntax": "tls;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tls/struct.Tls.html"
+    },
+    {
+      "category": "Trim and select",
+      "docs": "Trim the right side of `input`, removing all spaces from the end\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::trs::Trs};\n\nlet token = Trs::default();\n\nassert_eq!(token.transform(\"   banana   \".into(),None).unwrap().to_string(), \"   banana\");\n```",
+      "kind": "transform",
+      "mnemonic": "trs",
+      "summary": "Trim whitespace on the right.",
+      "syntax": "trs;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/trs/struct.Trs.html"
+    },
+    {
+      "category": "Case",
+      "docs": "",
+      "kind": "transform",
+      "mnemonic": "tua",
+      "summary": "Uppercase everything.",
+      "syntax": "tua;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tua/struct.Tua.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Lowercases every character from a chunk delimited by `start_index` and `end_index`(inclusive) in `input`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tucc::Tucc};\n\nlet token = Tucc::new(1,4).unwrap();\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"bANANa\");\n```",
+      "kind": "transform",
+      "mnemonic": "tucc",
+      "summary": "Uppercase the characters `start..=end`.",
+      "syntax": "tucc {start} {end};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tucc/struct.Tucc.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Uppercases a single character in `input` identified by `index`\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tucs::Tucs};\n\nlet token = Tucs::new(1);\n\nassert_eq!(token.transform(\"banana\".into(),None).unwrap().to_string(), \"bAnana\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "tucs",
+      "summary": "Uppercase the character at `index`.",
+      "syntax": "tucs {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tucs/struct.Tucs.html"
+    },
+    {
+      "category": "Case",
+      "docs": "Uppercase a single word of string\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::tucw::Tucw};\n\nlet token = Tucw::new(1);\n\nassert_eq!(token.transform(\"banana orange full of jam\".into(),None).unwrap().to_string(), \"banana ORANGE full of jam\");\n\n```",
+      "kind": "transform",
+      "mnemonic": "tucw",
+      "summary": "Uppercase word `index`.",
+      "syntax": "tucw {index};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/tucw/struct.Tucw.html"
+    },
+    {
+      "category": "Lines (line numbers start at 0)",
+      "docs": "Uses the shared logical-line semantics. See `docs/lines.md`.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::uniqln::Uniqln};\nlet token = Uniqln::new().unwrap();\nassert_eq!(token.transform(\"a\\na\\nb\".into(), None).unwrap(), \"a\\nb\");\n```",
+      "kind": "transform",
+      "mnemonic": "uniqln",
+      "summary": "Keep the first occurrence of each line.",
+      "syntax": "uniqln;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/uniqln/struct.Uniqln.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Mode names are lowercase and validated before execution. Unresolved parameter\nexpressions can be retained for pipeline construction and serialization. Already-normalized\ninput retains its original ownership. No context or per-document state is needed.\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::unorm::Unorm};\nlet token = Unorm::new(\"nfc\").unwrap();\nassert_eq!(token.transform(\"e\\u{301}\".into(), None).unwrap(), \"é\");\nassert!(Unorm::new(\"unknown\").is_err());\n```",
+      "kind": "transform",
+      "mnemonic": "unorm",
+      "summary": "Normalize Unicode to `nfc`, `nfd`, `nfkc` or `nfkd`.",
+      "syntax": "unorm {mode};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/unorm/struct.Unorm.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Decodes `input` from the URL Encoding Format\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::urld::Urld};\n\nlet token = Urld::default();\n\nassert_eq!(token.transform(\"banana%20orange\".into(),None).unwrap().to_string(), \"banana orange\");\n```",
+      "kind": "transform",
+      "mnemonic": "urld",
+      "summary": "URL-decode.",
+      "syntax": "urld;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/urld/struct.Urld.html"
+    },
+    {
+      "category": "Encoding and Unicode",
+      "docs": "Encodes `input` to the URL Encoding Format\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::urle::Urle};\n\nlet token = Urle::default();\n\nassert_eq!(token.transform(\"banana orange\".into(),None).unwrap().to_string(), \"banana%20orange\");\n```",
+      "kind": "transform",
+      "mnemonic": "urle",
+      "summary": "URL-encode.",
+      "syntax": "urle;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/urle/struct.Urle.html"
+    },
+    {
+      "category": "Files",
+      "docs": "Writes the current text to `path` and returns it **unchanged**, so it can be\nused in the middle of a pipeline. The file is created or replaced\natomically (written to a temporary file in the same directory, then renamed):\non failure the previous file is untouched. Missing directories are not\ncreated. The path may use `{{ }}`/`[[ ]]` interpolation; a relative path is\nresolved from the directory of the pipeline file (the working directory for pipelines built in code). See `docs/file-instructions.md`.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, transforms::wtf::Wtf};\n\nlet path = std::env::temp_dir().join(format!(\"wtf-doc-{}.txt\", std::process::id()));\nlet token = Wtf::new(&path.to_string_lossy());\nassert_eq!(token.transform(\"banana\".into(), None).unwrap(), \"banana\");\nassert_eq!(std::fs::read_to_string(&path).unwrap(), \"banana\");\n```",
+      "kind": "transform",
+      "mnemonic": "wtf",
+      "summary": "Write the text to `file` and keep it unchanged.",
+      "syntax": "wtf {file};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/transforms/wtf/struct.Wtf.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "blk",
+      "summary": "Add an instruction to block `name`.",
+      "syntax": "blk {name} assoc {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/blk/struct.Blk.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "cblk",
+      "summary": "Run the instructions of block `name`.",
+      "syntax": "cblk {name};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/cblk/struct.Cblk.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "`end` stops the innermost thing that is running: the block run by `cblk`,\nthe loop of `iter`, or, outside both, the pipeline (in a pipeline joined\nwith `ppjn`, that pipeline only). Inside `ifdc` or an `on*` section it\nstops whatever contains that instruction.\n\n```text\nblk b assoc ate x;\nblk b assoc end;        // leaves the block\nblk b assoc ate y;      // never runs\ncblk b;\nate z;                  // runs: \"xz\"\n```",
+      "kind": "instruction",
+      "mnemonic": "end",
+      "summary": "Stop the pipeline (or the current block or loop).",
+      "syntax": "end;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/end/struct.End.html"
+    },
+    {
+      "category": "Variables",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "eval",
+      "summary": "Evaluate an expression into a variable.",
+      "syntax": "eval {expression} in {name};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/eval/struct.Eval.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "if `input` contains `text`, the `inner` token will be executed, otherwise `input` is returned with no changes\n\n#### Example (Rust API)\n\n```rust\nuse textforge::tokens::{InstructionMethods, instructions::ifdc::Ifdc, transforms::atb::Atb};\n\nlet token = Ifdc::new(\n    \"xy\",\n    (Box::new(Atb::new(\"orange\")) as Box<dyn InstructionMethods>).into()\n);\nassert_eq!(token.transform(\"larryxy\".into(), None).unwrap().to_string(), \"orangelarryxy\"); // Adds orange to the beginning\nassert_eq!(token.transform(\"banana\".into(), None).unwrap().to_string(), \"banana\"); // Does nothing\n\n```",
+      "kind": "instruction",
+      "mnemonic": "ifdc",
+      "summary": "Run `instruction` if the text contains `text`.",
+      "syntax": "ifdc {text} do {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/ifdc/struct.Ifdc.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "Applies `inner` `times` times. During iteration `i` (starting at zero) the\nbody can read the index as `__COUNTER__` inside `[[ ]]` expressions. Nested\niterations hide the enclosing counter and restore it when they finish.\n`end` in the body stops the remaining iterations.\n\n```rust\nuse textforge::api::portable::{Argument, InstructionSpec, PipelinePlan};\nlet mut plan = PipelinePlan::new();\nplan.add(InstructionSpec::new(\"iter\".into(), vec![\n    Argument::Number(3),\n    Argument::Instruction(Box::new(InstructionSpec::new(\"ate\".into(), vec![\n        Argument::Text(\"[[__COUNTER__]]\".into()),\n    ]))),\n])).unwrap();\nassert_eq!(plan.compile().unwrap().process(\"n\").unwrap(), \"n012\");\n```",
+      "kind": "instruction",
+      "mnemonic": "iter",
+      "summary": "Run `instruction` `times` times (`__COUNTER__` counts from 0).",
+      "syntax": "iter {times} times {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/iter/struct.Iter.html"
+    },
+    {
+      "category": "Variables",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "mutv",
+      "summary": "Change a mutable variable.",
+      "syntax": "mutv {name} = {value};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/mutv/struct.Mutv.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "null",
+      "summary": "Do nothing.",
+      "syntax": "null;",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/null/struct.Null.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "Applies one instruction to characters `start..=end` (base 0, inclusive,\nUnicode scalars) only. The instruction receives that slice, so every index\nit uses is relative to it. As in `dlc`, an `end` past the last character is\nclamped to it; a missing `start`, `start > end` or an empty document is an\nerror. `start == end` selects one character. Locating the chunk scans the\ntext once with `char_indices`.\n\nDSL: `onck {start} {end} apply {instruction};`\n\n```rust\nuse textforge::tokens::{InstructionMethods, instructions::onck::Onck, transforms::dlf::Dlf};\n\nlet token = Onck::new(1, 3, (Box::new(Dlf::default()) as Box<dyn InstructionMethods>).into());\nassert_eq!(token.transform(\"abcde\".into(), None).unwrap(), \"acde\");\n```",
+      "kind": "instruction",
+      "mnemonic": "onck",
+      "summary": "Run `instruction` on the characters `start..=end` only.",
+      "syntax": "onck {start} {end} apply {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/onck/struct.Onck.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "Applies one instruction to line `line` (base 0) only. The instruction\nreceives the line content without its terminator, so every index it uses is\nrelative to that line; the terminator stays outside and is preserved. The\nresult may contain any number of lines. `onln n` is equivalent to\n`onlni n n`. Line zero, a missing line or an empty document is an error.\n\nDSL: `onln {line} apply {instruction};`\n\n```rust\nuse textforge::tokens::{InstructionMethods, instructions::onln::Onln, transforms::tbs::Tbs};\n\nlet token = Onln::new(1, (Box::new(Tbs::default()) as Box<dyn InstructionMethods>).into());\nassert_eq!(token.transform(\"  a  \\n  b  \\n\".into(), None).unwrap(), \"  a  \\nb\\n\");\n```",
+      "kind": "instruction",
+      "mnemonic": "onln",
+      "summary": "Run `instruction` on one line only.",
+      "syntax": "onln {line} apply {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/onln/struct.Onln.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "Applies one instruction to lines `start..=end` (base 0, inclusive) as a\nsingle block. The instruction receives the block with its inner terminators\nbut without the terminator of the last selected line, which is preserved\noutside. Indices inside the instruction are relative to the block, and the\nresult may contain any number of lines (`uniqln`, `dle`, … may change the\nline count). Errors match `dlni`/`slnc`: zero, missing or reversed lines and\nempty documents.\n\nDSL: `onlni {start} {end} apply {instruction};`\n\n```rust\nuse textforge::tokens::{InstructionMethods, instructions::onlni::Onlni, transforms::uniqln::Uniqln};\n\nlet inner = (Box::new(Uniqln::default()) as Box<dyn InstructionMethods>).into();\nlet token = Onlni::new(0, 2, inner);\nassert_eq!(token.transform(\"b\\nb\\na\\nc\".into(), None).unwrap(), \"b\\na\\nc\");\n```",
+      "kind": "instruction",
+      "mnemonic": "onlni",
+      "summary": "Run `instruction` on lines `start..=end` as one section.",
+      "syntax": "onlni {start} {end} apply {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/onlni/struct.Onlni.html"
+    },
+    {
+      "category": "Files",
+      "docs": "Runs a whole pipeline from another file on the current text and continues\nwith its result, like a subshell: text in, text out. The joined pipeline\nruns in a **new** execution context: it cannot see the outer variables,\nblocks or replacement maps, and its own do not leak out. Only the read-only\nstatic context is shared (`__PIPELINE_NAME__` stays the outer name). `end`\ninside it ends only the joined pipeline.\n\nThe path is a literal, resolved against the directory of the file that\ncontains `ppjn` (or the working directory). The file, text or bytecode\n(recognized by its first bytes), is loaded once with the outer pipeline,\nnever while it runs; cycles and nesting deeper than 16 joins\n(`MAX_JOIN_DEPTH`) are errors.\nBytecode embeds the joined pipeline. See `docs/file-instructions.md`.\n\n#### Example (Rust API)\n\n```rust\nuse textforge::api::{processor::{TextForgeProcessor, TextForgeProcessorMethods}, TextForgeBuilderMethods};\n\nlet directory = std::env::temp_dir().join(format!(\"ppjn-doc-{}\", std::process::id()));\nstd::fs::create_dir_all(&directory).unwrap();\nlet library = directory.join(\"clean.textforge\");\nstd::fs::write(&library, \"tbs;\\nvar inner = 1;\\nate '!';\\n\").unwrap();\n\nlet mut processor = TextForgeProcessor::new();\nlet id = processor.create_pipeline()\n    .pipeline_join(library.to_string_lossy().as_ref())?\n    .add_to_beginning(\"> \")?\n    .build()?;\nassert_eq!(processor.process_all(&id, \"  hi  \")?, \"> hi!\");\n```",
+      "kind": "instruction",
+      "mnemonic": "ppjn",
+      "summary": "Run the pipeline in another file on the text.",
+      "syntax": "ppjn {pipeline};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/ppjn/struct.Ppjn.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "```rust\nuse textforge::tokens::instructions::rmapd::Rmapd;\nlet _token = Rmapd::default();\n```",
+      "kind": "instruction",
+      "mnemonic": "rmapd",
+      "summary": "Add a rule to replacement map `map`.",
+      "syntax": "rmapd {map} add {pattern} {text};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/rmapd/struct.Rmapd.html"
+    },
+    {
+      "category": "Control flow",
+      "docs": "When `instruction` succeeds, `tryi` is the same as `instruction`. When it\nfails, the pipeline continues as if it had never run: the text is the text\n`tryi` received, and variables, blocks, replacement maps and `end` are put\nback as they were. Only two things stay: the safety limits are never\nignored (a `LimitExceededError` stops the pipeline, as without `tryi`), and\na file `wtf` already wrote stays written (writing it again replaces it).\n\nThe ignored error is not lost: the debug methods (`process_all_with_debug`,\n`txf --debug`) show it where it happened, as a warning with its trace and\nparameters, and list every ignored error at the end. See\n`docs/error-handling.md`.\n\n```rust\nuse textforge::api::{processor::{TextForgeProcessor, TextForgeProcessorMethods}, TextForgeBuilderMethods};\nuse textforge::tokens::{InstructionMethods, transforms::dlc::Dlc};\nlet mut processor = TextForgeProcessor::new();\nlet delete: Box<dyn InstructionMethods> = Box::new(Dlc::new(5, 9)?);\nlet id = processor.create_pipeline().try_ignore(delete)?.add_to_end(\"!\")?.build()?;\nassert_eq!(processor.process_all(&id, \"abcdefghij\")?, \"abcde!\"); // dlc ran\nassert_eq!(processor.process_all(&id, \"abc\")?, \"abc!\"); // dlc failed: skipped\n```",
+      "kind": "instruction",
+      "mnemonic": "tryi",
+      "summary": "Run `instruction`; if it fails, skip it (text and variables unchanged) and continue.",
+      "syntax": "tryi {instruction};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/tryi/struct.Tryi.html"
+    },
+    {
+      "category": "Variables",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "val",
+      "summary": "Define an immutable variable.",
+      "syntax": "val {name} = {value};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/val/struct.Val.html"
+    },
+    {
+      "category": "Variables",
+      "docs": "",
+      "kind": "instruction",
+      "mnemonic": "var",
+      "summary": "Define a mutable variable.",
+      "syntax": "var {name} = {value};",
+      "url": "https://docs.rs/textforge/0.4.0/textforge/tokens/instructions/var/struct.Var.html"
+    }
+  ],
+  "textforge_version": "0.4.0"
+}

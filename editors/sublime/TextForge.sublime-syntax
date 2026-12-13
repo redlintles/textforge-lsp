@@ -1,0 +1,73 @@
+%YAML 1.2
+---
+# Copy to Packages/User/ (Preferences > Browse Packages…).
+name: TextForge
+file_extensions: [textforge, tft]
+scope: source.textforge
+
+contexts:
+  main:
+    - match: '^\s*(//|#).*$'
+      scope: comment.line.textforge
+    - match: '^\s*([A-Za-z]+)\b'
+      captures:
+        1: keyword.control.instruction.textforge
+      push: instruction
+
+  instruction:
+    - match: ';(?=\s*(//|#|$))'
+      scope: punctuation.terminator.textforge
+      set: after-instruction
+    - match: '$'
+      pop: true
+    - match: '\b(do|assoc|apply|times)\s+([A-Za-z]+)\b'
+      captures:
+        1: keyword.other.textforge
+        2: keyword.control.instruction.textforge
+    - match: '(?<=\s)(do|assoc|apply|times|in|add)(?=\s)'
+      scope: keyword.other.textforge
+    - match: '(?<=\s)=(?=\s)'
+      scope: keyword.operator.assignment.textforge
+    - include: interpolation
+    - match: "'"
+      scope: punctuation.definition.string.begin.textforge
+      push: single-string
+    - match: '"'
+      scope: punctuation.definition.string.begin.textforge
+      push: double-string
+    - match: '(?<=\s)\d+(?=\s|;|$)'
+      scope: constant.numeric.textforge
+
+  after-instruction:
+    - match: '\s*(//|#).*$'
+      scope: comment.line.textforge
+      pop: true
+    - match: '$'
+      pop: true
+
+  interpolation:
+    - match: '\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}'
+      scope: variable.other.textforge
+    - match: '\[\['
+      push:
+        - meta_scope: meta.embedded.expression.textforge
+        - match: '\]\]'
+          pop: true
+        - match: '\b__[A-Z_]+__\b'
+          scope: variable.language.textforge
+        - match: '\b\d+(\.\d+)?\b'
+          scope: constant.numeric.textforge
+
+  single-string:
+    - meta_scope: string.quoted.single.textforge
+    - match: "'"
+      pop: true
+    - include: interpolation
+
+  double-string:
+    - meta_scope: string.quoted.double.textforge
+    - match: '\\.'
+      scope: constant.character.escape.textforge
+    - match: '"'
+      pop: true
+    - include: interpolation

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE language>
+<!-- Copy to ~/.local/share/org.kde.syntax-highlighting/syntax/ (Linux)
+     or %USERPROFILE%\AppData\Local\org.kde.syntax-highlighting\syntax\ (Windows). -->
+<language name="TextForge" section="Scripts" extensions="*.textforge;*.tft" version="1" kateversion="5.0" author="textforge-lsp" license="GPL-3.0">
+  <highlighting>
+    <contexts>
+      <context name="Line" attribute="Normal" lineEndContext="#stay">
+        <RegExpr attribute="Comment" context="#stay" String="^\s*(//|#).*$"/>
+        <RegExpr attribute="Instruction" context="Args" String="^\s*[A-Za-z]+\b"/>
+      </context>
+      <context name="Args" attribute="Normal" lineEndContext="#pop">
+        <RegExpr attribute="Instruction" context="#stay" String="\b(do|assoc|apply|times)\s+[A-Za-z]+\b"/>
+        <RegExpr attribute="Keyword" context="#stay" String="(?&lt;=\s)(in|add|=)(?=\s)"/>
+        <RegExpr attribute="Variable" context="#stay" String="\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}"/>
+        <RegExpr attribute="Expression" context="#stay" String="\[\[.*?\]\]"/>
+        <DetectChar attribute="String" context="Single" char="'"/>
+        <DetectChar attribute="String" context="Double" char="&quot;"/>
+        <RegExpr attribute="Number" context="#stay" String="\b\d+\b"/>
+        <RegExpr attribute="Comment" context="#pop" String=";\s*(//|#).*$"/>
+      </context>
+      <context name="Single" attribute="String" lineEndContext="#pop">
+        <DetectChar attribute="String" context="#pop" char="'"/>
+      </context>
+      <context name="Double" attribute="String" lineEndContext="#pop">
+        <RegExpr attribute="Escape" context="#stay" String="\\."/>
+        <DetectChar attribute="String" context="#pop" char="&quot;"/>
+      </context>
+    </contexts>
+    <itemDatas>
+      <itemData name="Normal" defStyleNum="dsNormal"/>
+      <itemData name="Comment" defStyleNum="dsComment"/>
+      <itemData name="Instruction" defStyleNum="dsKeyword"/>
+      <itemData name="Keyword" defStyleNum="dsControlFlow"/>
+      <itemData name="Variable" defStyleNum="dsVariable"/>
+      <itemData name="Expression" defStyleNum="dsPreprocessor"/>
+      <itemData name="String" defStyleNum="dsString"/>
+      <itemData name="Escape" defStyleNum="dsSpecialChar"/>
+      <itemData name="Number" defStyleNum="dsDecVal"/>
+    </itemDatas>
+  </highlighting>
+  <general>
+    <comments>
+      <comment name="singleLine" start="//"/>
+    </comments>
+  </general>
+</language>
