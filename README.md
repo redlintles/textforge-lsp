@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/textforge-icon.svg" width="128" alt="TextForge"></p>
+
 # textforge-lsp
 
 A [Language Server](https://microsoft.github.io/language-server-protocol/) for
@@ -59,20 +61,30 @@ arguments. Ready-to-use files are in [`editors/`](editors).
 
 ### VS Code (and VSCodium, Cursor…)
 
-The extension in [`editors/vscode`](editors/vscode) registers the
-`textforge` language (`.textforge`, `.tft`), a TextMate grammar, comment
-toggling and the language client.
+The **TextForge** extension in [`editors/vscode`](editors/vscode) gives full
+language support: the `textforge` language (`.textforge`, `.tft`, and files
+whose first line is a `#!… txf` shebang), its file icon, a TextMate grammar,
+comment toggling and the language server, **bundled** in the
+platform-specific packages. Each release attaches one `.vsix` per platform
+(`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`, `win32-x64`,
+`win32-arm64`):
 
 ```bash
-cd editors/vscode
-npm install
-npx @vscode/vsce package        # creates textforge-0.1.0.vsix
-code --install-extension textforge-0.1.0.vsix
+code --install-extension textforge-linux-x64-0.1.0.vsix
 ```
 
-If `textforge-lsp` is not on `PATH`, set `"textforge.server.path"` in your
-settings to its full path. The command **TextForge: Restart Language Server**
-restarts it after an update.
+To build it yourself for your platform:
+
+```bash
+cargo build --release
+cd editors/vscode
+npm install
+node scripts/package-target.js      # creates textforge-<platform>-0.1.0.vsix
+```
+
+`textforge.server.path` overrides the bundled server (empty by default).
+**TextForge: Restart Language Server** and **TextForge: Show Language Server
+Version** are in the command palette.
 
 ### Helix
 
@@ -116,7 +128,10 @@ Copy [`editors/kate/textforge.xml`](editors/kate/textforge.xml) to
 ### Other editors
 
 Any LSP client works: run `textforge-lsp` over stdio for files with the
-`.textforge` or `.tft` extension. Zed needs an extension with a tree-sitter
+`.textforge` or `.tft` extension (and, if the editor can, files starting with
+a `#!… txf` shebang). The server itself never looks at file names: the editor
+decides which files it receives, so other extensions only need a mapping in
+the editor (in VS Code: `"files.associations": { "*.atp": "textforge" }`). Zed needs an extension with a tree-sitter
 grammar to register a new language, which is planned.
 
 ## How it stays in sync with TextForge

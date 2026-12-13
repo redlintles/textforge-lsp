@@ -1,3 +1,5 @@
 **/*.map
 .vscode/**
 .gitignore
+scripts/**
+*.vsix

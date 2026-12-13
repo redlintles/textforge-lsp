@@ -8,6 +8,7 @@ command = "textforge-lsp"
 name = "textforge"
 scope = "source.textforge"
 file-types = ["textforge", "tft"]
+shebangs = ["txf"]
 comment-tokens = ["//", "#"]
 roots = []
 language-servers = ["textforge-lsp"]

@@ -1,7 +1,7 @@
 {
   "name": "textforge",
   "displayName": "TextForge",
-  "description": "TextForge pipelines (.textforge, .tft): completion, documentation on hover, signature help, diagnostics and more, through textforge-lsp.",
+  "description": "Full TextForge language support: syntax highlighting, completion with snippets, documentation on hover, signature help, diagnostics from TextForge's own parser, quick fixes, navigation and formatting. The language server is bundled.",
   "version": "0.1.0",
   "publisher": "redlintles",
   "license": "GPL-3.0",
@@ -31,7 +31,12 @@
           ".textforge",
           ".tft"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "firstLine": "^#!.*\\btxf\\b",
+        "icon": {
+          "light": "./icons/textforge-light.svg",
+          "dark": "./icons/textforge-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -46,8 +51,8 @@
       "properties": {
         "textforge.server.path": {
           "type": "string",
-          "default": "textforge-lsp",
-          "markdownDescription": "Path to the `textforge-lsp` executable. The default finds it on `PATH` (installed with `cargo install`)."
+          "default": "",
+          "markdownDescription": "Path to a `textforge-lsp` executable. Leave empty to use the server bundled with the extension, or `textforge-lsp` from `PATH` when the extension has none for this platform."
         },
         "textforge.server.args": {
           "type": "array",
@@ -56,6 +61,16 @@
           },
           "default": [],
           "description": "Extra arguments for textforge-lsp."
+        },
+        "textforge.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Traces the communication between VS Code and the language server (Output › TextForge Language Server)."
         }
       }
     },
@@ -63,6 +78,10 @@
       {
         "command": "textforge.restartServer",
         "title": "TextForge: Restart Language Server"
+      },
+      {
+        "command": "textforge.showServerVersion",
+        "title": "TextForge: Show Language Server Version"
       }
     ]
   },
@@ -73,6 +92,20 @@
     "@vscode/vsce": "^4.1.1"
   },
   "scripts": {
-    "package": "vsce package"
-  }
+    "package": "vsce package",
+    "package:target": "node scripts/package-target.js"
+  },
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#172033",
+    "theme": "dark"
+  },
+  "keywords": [
+    "textforge",
+    "txf",
+    "dsl",
+    "text processing",
+    "pipeline",
+    "lsp"
+  ]
 }

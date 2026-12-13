@@ -3,6 +3,7 @@
 # Copy to Packages/User/ (Preferences > Browse Packages…).
 name: TextForge
 file_extensions: [textforge, tft]
+first_line_match: '^#!.*\btxf\b'
 scope: source.textforge
 
 contexts:

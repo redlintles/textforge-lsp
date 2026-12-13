@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">TextForge</title>
+  <desc id="desc">A geometric text pipeline: parallel text lines pass through a transformation core and emerge as a refined output.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Input text: three distinct lines -->
+    <path d="M12 36h22 M12 64h22 M12 92h22" stroke="#26334A" stroke-width="10"/>
+    <!-- Transformation core: a compact, forward-moving forge mark -->
+    <path d="M43 64 64 35 85 64 64 93Z" fill="#F28C28" stroke="#F28C28" stroke-width="3"/>
+    <path d="m57 52 12 12-12 12" stroke="#172033" stroke-width="7"/>
+    <!-- Output text: three clean, aligned strokes -->
+    <path d="M94 36h22 M94 64h22 M94 92h22" stroke="#26334A" stroke-width="10"/>
+  </g>
+</svg>

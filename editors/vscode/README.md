@@ -1,15 +1,20 @@
+<p align="center"><img src="icon.png" width="128" alt="TextForge"></p>
+
 # TextForge for VS Code
 
-Language support for [TextForge](https://crates.io/crates/textforge) pipelines
-(`.textforge`, `.tft`): completion with snippets, documentation on hover,
-signature help, diagnostics from TextForge's own parser, quick fixes, go to
-definition, rename, formatting and syntax highlighting.
+Full language support for [TextForge](https://crates.io/crates/textforge)
+pipelines (`.textforge`, `.tft`, and files starting with a `#!… txf` shebang):
 
-All features come from the [`textforge-lsp`](https://github.com/redlintles/textforge-lsp)
-server, which must be installed and on your `PATH`:
+- Syntax and semantic highlighting, file icon
+- Completion of every instruction, inserted as a snippet, plus keywords,
+  variables, built-ins, blocks, maps and file paths
+- Documentation on hover for every point of a line: instructions, keywords,
+  parameters (with their type), variables, and the functions and operators of
+  `[[ expressions ]]`
+- Signature help while typing
+- Diagnostics from TextForge's own parser, with quick fixes
+- Go to definition, references, rename, outline and formatting
 
-```bash
-cargo install --git https://github.com/redlintles/textforge-lsp
-```
-
-Or set `textforge.server.path` to the full path of the executable.
+The language server, [`textforge-lsp`](https://github.com/redlintles/textforge-lsp),
+is bundled for Linux, macOS and Windows (x64 and arm64). To use another build,
+set `textforge.server.path`.

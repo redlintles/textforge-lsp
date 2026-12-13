@@ -17,12 +17,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,    target: x86_64-unknown-linux-gnu }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
-          - { os: macos-13,         target: x86_64-apple-darwin }
-          - { os: macos-latest,     target: aarch64-apple-darwin }
-          - { os: windows-latest,   target: x86_64-pc-windows-msvc }
-          - { os: windows-11-arm,   target: aarch64-pc-windows-msvc }
+          - { os: ubuntu-latest,    target: x86_64-unknown-linux-gnu,  vscode: linux-x64 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, vscode: linux-arm64 }
+          - { os: macos-13,         target: x86_64-apple-darwin,       vscode: darwin-x64 }
+          - { os: macos-latest,     target: aarch64-apple-darwin,      vscode: darwin-arm64 }
+          - { os: windows-latest,   target: x86_64-pc-windows-msvc,    vscode: win32-x64 }
+          - { os: windows-11-arm,   target: aarch64-pc-windows-msvc,   vscode: win32-arm64 }
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -44,6 +44,18 @@ jobs:
             tar czf "$name.tar.gz" "$name"
             echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
           fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: VS Code extension with the bundled server
+        shell: bash
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          exe=textforge-lsp; [[ "${{ matrix.target }}" == *windows* ]] && exe=textforge-lsp.exe
+          node scripts/package-target.js ${{ matrix.vscode }} ../../target/${{ matrix.target }}/release/$exe
       - uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.ASSET }}
+          files: |
+            ${{ env.ASSET }}
+            editors/vscode/*.vsix
