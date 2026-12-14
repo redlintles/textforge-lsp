@@ -44,7 +44,7 @@ jobs:
         run: |
           name=textforge-lsp-${{ github.ref_name }}-${{ matrix.target }}
           mkdir "$name"
-          cp README.md LICENSE "$name/"
+          cp README.md LICENSE-MIT LICENSE-APACHE "$name/"
           if [[ "${{ matrix.target }}" == *windows* ]]; then
             cp target/${{ matrix.target }}/release/textforge-lsp.exe "$name/"
             7z a "$name.zip" "$name" > /dev/null

@@ -2,7 +2,7 @@
 <!DOCTYPE language>
 <!-- Copy to ~/.local/share/org.kde.syntax-highlighting/syntax/ (Linux)
      or %USERPROFILE%\AppData\Local\org.kde.syntax-highlighting\syntax\ (Windows). -->
-<language name="TextForge" section="Scripts" extensions="*.textforge;*.tft" version="1" kateversion="5.0" author="textforge-lsp" license="GPL-3.0">
+<language name="TextForge" section="Scripts" extensions="*.textforge;*.tft" version="1" kateversion="5.0" author="textforge-lsp" license="MIT OR Apache-2.0">
   <highlighting>
     <contexts>
       <context name="Line" attribute="Normal" lineEndContext="#stay">
