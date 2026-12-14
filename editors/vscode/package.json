@@ -4,7 +4,7 @@
   "description": "Full TextForge language support: syntax highlighting, completion with snippets, documentation on hover, signature help, diagnostics from TextForge's own parser, quick fixes, navigation and formatting. The language server is bundled.",
   "version": "0.1.0",
   "publisher": "redlintles",
-  "license": "GPL-3.0",
+  "license": "(MIT OR Apache-2.0)",
   "repository": {
     "type": "git",
     "url": "https://github.com/redlintles/textforge-lsp"

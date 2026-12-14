@@ -189,4 +189,5 @@ ready-to-use configurations.
 
 ## License
 
-GPL-3.0, like TextForge.
+Licensed under either of the Apache License, Version 2.0 or the MIT license,
+at your option. See [LICENSE](LICENSE).

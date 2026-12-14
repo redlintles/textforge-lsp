@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Relicensed from GPL-3.0 to MIT OR Apache-2.0, at your option
+
 ## 0.1.0
 
 First release.
