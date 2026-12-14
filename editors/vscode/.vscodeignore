@@ -3,3 +3,5 @@
 .gitignore
 scripts/**
 *.vsix
+node_modules/**
+extension.js

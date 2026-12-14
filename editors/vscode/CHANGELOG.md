@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0
+
+First release.
+
+- TextForge language for `.textforge` and `.tft` files, and for files whose
+  first line is a `#!… txf` shebang
+- File icons for pipelines and for bytecode (`.textforgebc`, `.tfb`)
+- `.txfrc` validation with TextForge's JSON schema
+- Bundled `textforge-lsp` 0.1.0 (TextForge 0.4.0): completion with snippets,
+  documentation on hover for every point of a line, signature help,
+  diagnostics from TextForge's own parser, quick fixes, go to definition,
+  references, rename, outline, formatting and semantic highlighting

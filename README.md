@@ -187,6 +187,16 @@ The code is split into `lexer.rs` (span-preserving line lexer),
 analysis: slots, definitions, references), `features.rs` (all LSP features
 as pure functions) and `server.rs` (the `tower-lsp-server` backend).
 
+## Releasing
+
+1. Set the same version in `Cargo.toml` and `editors/vscode/package.json`,
+   and add it to both `CHANGELOG.md` files.
+2. Push a tag `vX.Y.Z`. The `Release` workflow builds the server for six
+   platforms, packages one VS Code extension per platform with the server
+   inside, attaches everything to a GitHub release and publishes the
+   extensions to the VS Code Marketplace (`VSCE_PAT` secret) and Open VSX
+   (`OVSX_PAT` secret). A store whose secret is missing is skipped.
+
 ## License
 
 GPL-3.0, like TextForge.

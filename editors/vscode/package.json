@@ -17,7 +17,7 @@
     "Linters",
     "Formatters"
   ],
-  "main": "./extension.js",
+  "main": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
     "languages": [
@@ -115,9 +115,12 @@
     "vscode-languageclient": "^12.0.0"
   },
   "devDependencies": {
-    "@vscode/vsce": "^4.1.1"
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2"
   },
   "scripts": {
+    "bundle": "esbuild extension.js --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --minify",
+    "vscode:prepublish": "npm run bundle",
     "package": "vsce package",
     "package:target": "node scripts/package-target.js"
   },
@@ -133,5 +136,10 @@
     "text processing",
     "pipeline",
     "lsp"
-  ]
+  ],
+  "bugs": {
+    "url": "https://github.com/redlintles/textforge-lsp/issues"
+  },
+  "homepage": "https://github.com/redlintles/textforge-lsp#readme",
+  "pricing": "Free"
 }

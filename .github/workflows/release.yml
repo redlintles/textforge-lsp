@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag such as v0.1.0 to build textforge-lsp for every platform and
-# attach the archives to a GitHub release.
+# Push a tag such as v0.1.0 to build textforge-lsp for every platform, attach
+# the archives and the platform-specific VS Code extensions to a GitHub
+# release, and publish the extensions to the VS Code Marketplace and Open VSX
+# (each only when its token secret, VSCE_PAT or OVSX_PAT, is set).
 on:
   push:
     tags: ["v*"]
@@ -19,12 +21,20 @@ jobs:
         include:
           - { os: ubuntu-latest,    target: x86_64-unknown-linux-gnu,  vscode: linux-x64 }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, vscode: linux-arm64 }
-          - { os: macos-13,         target: x86_64-apple-darwin,       vscode: darwin-x64 }
+          - { os: macos-15-intel,   target: x86_64-apple-darwin,       vscode: darwin-x64 }
           - { os: macos-latest,     target: aarch64-apple-darwin,      vscode: darwin-arm64 }
           - { os: windows-latest,   target: x86_64-pc-windows-msvc,    vscode: win32-x64 }
           - { os: windows-11-arm,   target: aarch64-pc-windows-msvc,   vscode: win32-arm64 }
     steps:
       - uses: actions/checkout@v4
+      - name: Tag matches the versions
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          crate=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          ext=$(node -p "require('./editors/vscode/package.json').version")
+          echo "tag=$tag crate=$crate extension=$ext"
+          [[ "$tag" == "$crate" && "$tag" == "$ext" ]]
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -54,8 +64,38 @@ jobs:
           npm ci
           exe=textforge-lsp; [[ "${{ matrix.target }}" == *windows* ]] && exe=textforge-lsp.exe
           node scripts/package-target.js ${{ matrix.vscode }} ../../target/${{ matrix.target }}/release/$exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-${{ matrix.vscode }}
+          path: editors/vscode/*.vsix
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ env.ASSET }}
             editors/vscode/*.vsix
+
+  publish:
+    name: Publish the extension
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vsix-*
+          merge-multiple: true
+          path: vsix
+      - name: VS Code Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -z "$VSCE_PAT" ]; then echo "VSCE_PAT is not set: skipped"; exit 0; fi
+          npx --yes @vscode/vsce@4 publish --packagePath vsix/*.vsix
+      - name: Open VSX (VSCodium, Cursor, Windsurf…)
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "OVSX_PAT is not set: skipped"; exit 0; fi
+          for f in vsix/*.vsix; do npx --yes ovsx@0 publish "$f" --pat "$OVSX_PAT"; done
