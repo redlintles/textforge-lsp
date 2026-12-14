@@ -196,6 +196,9 @@ as pure functions) and `server.rs` (the `tower-lsp-server` backend).
    inside, attaches everything to a GitHub release and publishes the
    extensions to the VS Code Marketplace (`VSCE_PAT` secret) and Open VSX
    (`OVSX_PAT` secret). A store whose secret is missing is skipped.
+   The release also has `textforge-X.Y.Z.vsix`, one package with the server
+   for every platform, which can be uploaded by hand on the Marketplace's
+   publisher page (*New extension › Visual Studio Code*) without any token.
 
 ## License
 

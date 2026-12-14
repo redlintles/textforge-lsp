@@ -1,6 +1,6 @@
 // VS Code client for textforge-lsp. All language features live in the
-// server. The platform-specific builds of this extension ship the server in
-// ./server; otherwise `textforge-lsp` is taken from PATH.
+// server. The universal package ships it in ./server/<platform>-<arch>/, the
+// platform-specific packages in ./server/; otherwise it comes from PATH.
 const fs = require("fs");
 const path = require("path");
 const cp = require("child_process");
@@ -15,8 +15,13 @@ function serverCommand(context) {
   const configured = vscode.workspace.getConfiguration("textforge").get("server.path");
   if (configured) return configured;
   const exe = process.platform === "win32" ? "textforge-lsp.exe" : "textforge-lsp";
-  const bundled = path.join(context.extensionPath, "server", exe);
-  if (fs.existsSync(bundled)) {
+  // Universal package: server/<platform>-<arch>/; platform package: server/.
+  const candidates = [
+    path.join(context.extensionPath, "server", `${process.platform}-${process.arch}`, exe),
+    path.join(context.extensionPath, "server", exe),
+  ];
+  const bundled = candidates.find((p) => fs.existsSync(p));
+  if (bundled) {
     if (process.platform !== "win32") {
       // Archives do not always keep the executable bit.
       try {

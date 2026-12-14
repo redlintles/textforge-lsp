@@ -68,11 +68,44 @@ jobs:
         with:
           name: vsix-${{ matrix.vscode }}
           path: editors/vscode/*.vsix
+      - name: Server binary for the universal extension
+        shell: bash
+        run: |
+          mkdir -p bin/${{ matrix.vscode }}
+          cp target/${{ matrix.target }}/release/textforge-lsp* bin/${{ matrix.vscode }}/
+          rm -f bin/${{ matrix.vscode }}/*.d bin/${{ matrix.vscode }}/*.pdb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-${{ matrix.vscode }}
+          path: bin
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             ${{ env.ASSET }}
             editors/vscode/*.vsix
+
+  universal:
+    name: Universal extension (every platform in one VSIX)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bin-*
+          merge-multiple: true
+          path: bin
+      - name: Package
+        working-directory: editors/vscode
+        run: |
+          npm ci
+          node scripts/package-universal.js ../../bin
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: editors/vscode/textforge-*.vsix
 
   publish:
     name: Publish the extension
